@@ -1,0 +1,67 @@
+{
+  "fps": 30,
+  "w": 1600,
+  "h": 992,
+  "shots": [
+    {
+      "name": "01_enter",
+      "dur": 4.4,
+      "qte": "start: 1.30, end: 2.45, keys: [\"ArrowLeft\"], ok: \"04_dodge_l\", miss: \"05_hit\"",
+      "next": "02_raise"
+    },
+    {
+      "name": "02_raise",
+      "dur": 2.6,
+      "qte": "start: 1.30, end: 2.45, keys: [\"ArrowLeft\"], ok: \"04_dodge_l\", miss: \"05_hit\"",
+      "next": "03_pounce1"
+    },
+    {
+      "name": "03_pounce1",
+      "dur": 2.7,
+      "qte": "start: 1.30, end: 2.45, keys: [\"ArrowLeft\"], ok: \"04_dodge_l\", miss: \"05_hit\"",
+      "next": "06_pounce2"
+    },
+    {
+      "name": "04_dodge_l",
+      "dur": 2.3,
+      "qte": "start: 1.45, end: 2.60, keys: [\"ArrowUp\"], ok: \"07_jump\", miss: \"08_hit2\"",
+      "next": "06_pounce2"
+    },
+    {
+      "name": "05_hit",
+      "dur": 2.4,
+      "qte": "start: 1.45, end: 2.60, keys: [\"ArrowUp\"], ok: \"07_jump\", miss: \"08_hit2\"",
+      "next": "03_pounce1"
+    },
+    {
+      "name": "06_pounce2",
+      "dur": 2.85,
+      "qte": "start: 1.45, end: 2.60, keys: [\"ArrowUp\"], ok: \"07_jump\", miss: \"08_hit2\"",
+      "next": "09_strike"
+    },
+    {
+      "name": "07_jump",
+      "dur": 2.3,
+      "qte": null,
+      "next": "09_strike"
+    },
+    {
+      "name": "08_hit2",
+      "dur": 2.4,
+      "qte": null,
+      "next": "06_pounce2"
+    },
+    {
+      "name": "09_strike",
+      "dur": 3.4,
+      "qte": null,
+      "next": "10_end"
+    },
+    {
+      "name": "10_end",
+      "dur": 6.4,
+      "qte": null,
+      "next": null
+    }
+  ]
+}

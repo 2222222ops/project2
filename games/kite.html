@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b09">
+<title>潍坊风筝 · 等一阵风 | 拾遗</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .canvas-box canvas { cursor: ns-resize; }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<header class="topbar">
+  <a class="back" href="../index.html">← 回封面</a>
+  <div class="progress">其七 · 潍坊风筝</div>
+</header>
+
+<main class="stage">
+  <div class="stage-head">
+    <h2>等一阵风</h2>
+    <p class="sub">
+      风筝已经扎好了。上下拖动那个金环——它拴在骨架的哪个位置，决定了风筝迎几度的风。
+    </p>
+  </div>
+
+  <div class="canvas-box">
+    <canvas id="cv"></canvas>
+  </div>
+
+  <p class="hint" id="hint">拖动金环，调整提线位置</p>
+
+  <div class="fact">
+    <b>潍坊风筝</b>，2006 年列入国家级非遗名录，山东潍坊被称为"世界风筝都"。
+    扎、糊、绘、放，四道工序。<b>提线拴在哪儿最要紧</b>——拴高了低头，拴低了栽头，
+    只有那个位置对了，风才肯托住它。这不是蛮力，是角度。
+  </div>
+</main>
+
+<script src="../assets/app.js"></script>
+<script>
+(() => {
+  const W = 1000, H = 620;
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const hint = document.getElementById("hint");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  /* ---------- 状态 ---------- */
+  const S = {
+    t: 0.9,           // 提线点在骨架上的位置 0(头) ~ 1(尾)
+    height: 0.28,     // 0 地面 ~ 1 高空
+    vy: 0,
+    wind: 9,
+    alpha: 0,
+    cl: 0,
+    lift: 0,
+    dragging: false,
+    solved: false,
+    holdHigh: 0,
+  };
+
+  const KITE_W = 210, KITE_H = 230;
+
+  /* ---------- 空气动力学 ---------- */
+  // 迎角 → 升力系数（16° 前后达到峰值，之后失速）
+  function liftCoef(a) {
+    if (a <= 0) return 0.05;
+    if (a < 8) return 0.05 + (a / 8) * 0.7;
+    if (a < 16) return 0.75 + ((a - 8) / 8) * 0.42;
+    if (a < 21) return 1.17 - ((a - 16) / 5) * 0.24;
+    if (a < 28) return 0.93 - ((a - 21) / 7) * 0.42;
+    return Math.max(0.12, 0.51 - (a - 28) * 0.016);
+  }
+
+  /* ---------- 云 ---------- */
+  const clouds = Array.from({ length: 7 }, (_, i) => ({
+    x: Math.random() * W,
+    y: 40 + Math.random() * 240,
+    s: 0.5 + Math.random() * 1.1,
+    v: 6 + Math.random() * 10,
+  }));
+
+  /* ---------- 风的粒子 ---------- */
+  const gusts = Array.from({ length: 40 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    len: 10 + Math.random() * 34,
+    a: 0.05 + Math.random() * 0.14,
+  }));
+
+  function kitePos() {
+    return {
+      x: 620,
+      y: 500 - S.height * 380,
+      rot: -S.alpha * 0.014,
+    };
+  }
+
+  /* ---------- 画背景 ---------- */
+  function drawSky() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    const h = S.height;
+    g.addColorStop(0, `hsl(210, 42%, ${10 + h * 12}%)`);
+    g.addColorStop(0.45, `hsl(206, 38%, ${16 + h * 16}%)`);
+    g.addColorStop(1, `hsl(200, 30%, ${26 + h * 18}%)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // 地平线
+    const gr = ctx.createLinearGradient(0, H - 90, 0, H);
+    gr.addColorStop(0, "rgba(30,24,16,0)");
+    gr.addColorStop(1, "rgba(28,20,14,.85)");
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, H - 90, W, 90);
+  }
+
+  function drawClouds(dt) {
+    ctx.save();
+    clouds.forEach((c) => {
+      c.x += c.v * (S.wind / 9) * dt * 0.6;
+      if (c.x > W + 200) c.x = -200;
+
+      const r = 44 * c.s;
+      const g = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, r * 1.6);
+      g.addColorStop(0, "rgba(226,236,246,.16)");
+      g.addColorStop(0.6, "rgba(200,216,232,.07)");
+      g.addColorStop(1, "rgba(200,216,232,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, r * 1.9, r * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawGusts(dt) {
+    ctx.save();
+    ctx.lineCap = "round";
+    gusts.forEach((g) => {
+      g.x += S.wind * 22 * dt;
+      if (g.x > W + 60) {
+        g.x = -60;
+        g.y = Math.random() * H;
+      }
+      ctx.strokeStyle = `rgba(200,224,240,${g.a})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(g.x, g.y);
+      ctx.lineTo(g.x + g.len, g.y + 1.5);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  /* ---------- 画风筝 ---------- */
+  function kitePath(cx, cy, w, h) {
+    ctx.beginPath();
+    ctx.moveTo(0, -h * 0.44);
+    // 右翅前缘
+    ctx.quadraticCurveTo(w * 0.2, -h * 0.36, w * 0.5, -h * 0.3);
+    // 右翅后缘
+    ctx.quadraticCurveTo(w * 0.33, -h * 0.04, w * 0.15, h * 0.03);
+    // 右尾
+    ctx.lineTo(w * 0.1, h * 0.31);
+    ctx.lineTo(w * 0.035, h * 0.16);
+    ctx.lineTo(0, h * 0.27);
+    // 左尾
+    ctx.lineTo(-w * 0.035, h * 0.16);
+    ctx.lineTo(-w * 0.1, h * 0.31);
+    ctx.lineTo(-w * 0.15, h * 0.03);
+    // 左翅后缘
+    ctx.quadraticCurveTo(-w * 0.33, -h * 0.04, -w * 0.5, -h * 0.3);
+    // 左翅前缘
+    ctx.quadraticCurveTo(-w * 0.2, -h * 0.36, 0, -h * 0.44);
+    ctx.closePath();
+  }
+
+  function drawKite() {
+    const p = kitePos();
+    const w = KITE_W, h = KITE_H;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+
+    // 线
+    ctx.save();
+    ctx.strokeStyle = "rgba(240,238,228,.35)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(60, 40, 200, 210 - S.height * 60);
+    ctx.stroke();
+    ctx.restore();
+
+    // 影子
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.42)";
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetX = 8;
+    ctx.shadowOffsetY = 10;
+    kitePath(p.x, p.y, w, h);
+    ctx.fillStyle = "#b8381f";
+    ctx.fill();
+    ctx.restore();
+
+    // 主体
+    kitePath(0, 0, w, h);
+    const g = ctx.createLinearGradient(-w * 0.5, -h * 0.4, w * 0.5, h * 0.3);
+    g.addColorStop(0, "#d4523a");
+    g.addColorStop(0.5, "#c03e26");
+    g.addColorStop(1, "#9d2c18");
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(30,14,8,.75)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 中脊（竹条）
+    ctx.strokeStyle = "rgba(60,30,12,.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -h * 0.42);
+    ctx.lineTo(0, h * 0.24);
+    ctx.stroke();
+    // 横撑
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.46, -h * 0.28);
+    ctx.quadraticCurveTo(0, -h * 0.16, w * 0.46, -h * 0.28);
+    ctx.stroke();
+
+    // 金色纹样
+    ctx.strokeStyle = "rgba(232,200,106,.55)";
+    ctx.lineWidth = 1.6;
+    [-1, 1].forEach((s) => {
+      ctx.beginPath();
+      ctx.moveTo(s * w * 0.1, -h * 0.12);
+      ctx.quadraticCurveTo(s * w * 0.26, -h * 0.1, s * w * 0.4, -h * 0.24);
+      ctx.stroke();
+    });
+
+    // 眼睛
+    [-1, 1].forEach((s) => {
+      ctx.beginPath();
+      ctx.arc(s * w * 0.075, -h * 0.33, w * 0.034, 0, Math.PI * 2);
+      ctx.fillStyle = "#f6ecd8";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(s * w * 0.075, -h * 0.33, w * 0.015, 0, Math.PI * 2);
+      ctx.fillStyle = "#1a1008";
+      ctx.fill();
+    });
+
+    // 提线环
+    const ringY = -h * 0.3 + S.t * h * 0.52;
+    ctx.beginPath();
+    ctx.arc(0, ringY, 13, 0, Math.PI * 2);
+    ctx.fillStyle = S.dragging ? "rgba(232,200,106,.95)" : "rgba(232,200,106,.55)";
+    ctx.fill();
+    ctx.strokeStyle = S.dragging ? "#fff6dc" : "rgba(255,246,220,.7)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, ringY, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(60,30,10,.7)";
+    ctx.fill();
+
+    ctx.restore();
+
+    return {
+      ringY: p.y + (-h * 0.3 + S.t * h * 0.52) * Math.cos(p.rot),
+      x: p.x,
+      ringLocalY: -h * 0.3 + S.t * h * 0.52,
+    };
+  }
+
+  /* ---------- 仪表 ---------- */
+  function drawGauges() {
+    // 高度条
+    const bx = 52, by = 120, bh = 400;
+    ctx.save();
+    ctx.fillStyle = "rgba(242,233,216,.07)";
+    ctx.fillRect(bx, by, 8, bh);
+    const hh = bh * S.height;
+    const hg = ctx.createLinearGradient(0, by + bh - hh, 0, by + bh);
+    hg.addColorStop(0, "rgba(232,200,106,.9)");
+    hg.addColorStop(1, "rgba(200,66,47,.85)");
+    ctx.fillStyle = hg;
+    ctx.fillRect(bx, by + bh - hh, 8, hh);
+
+    ctx.fillStyle = "rgba(242,233,216,.35)";
+    ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = "left";
+    ctx.fillText("高度", bx - 4, by - 14);
+    ctx.fillText(Math.round(S.height * 100) + "%", bx - 6, by + bh + 22);
+    ctx.restore();
+
+    // 迎角 + 升力
+    const gx = 760, gy = 64, gw = 190;
+    ctx.save();
+    ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillStyle = "rgba(242,233,216,.4)";
+    ctx.textAlign = "left";
+    ctx.fillText("迎角", gx, gy);
+    ctx.fillStyle = "rgba(242,233,216,.85)";
+    ctx.font = "600 15px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillText(S.alpha.toFixed(1) + "°", gx + 44, gy + 1);
+
+    ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillStyle = "rgba(242,233,216,.4)";
+    ctx.fillText("升力", gx, gy + 30);
+
+    ctx.fillStyle = "rgba(242,233,216,.1)";
+    ctx.fillRect(gx, gy + 40, gw, 7);
+    const ratio = Math.min(S.lift / 1.6, 1);
+    const lg = ctx.createLinearGradient(gx, 0, gx + gw, 0);
+    lg.addColorStop(0, "rgba(110,160,130,.9)");
+    lg.addColorStop(0.7, "rgba(232,200,106,.95)");
+    lg.addColorStop(1, "rgba(200,66,47,.95)");
+    ctx.fillStyle = lg;
+    ctx.fillRect(gx, gy + 40, gw * ratio, 7);
+
+    // 平衡线
+    ctx.strokeStyle = "rgba(255,255,255,.5)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(gx + gw * (1 / 1.6), gy + 37);
+    ctx.lineTo(gx + gw * (1 / 1.6), gy + 50);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- 主循环 ---------- */
+  let last = performance.now();
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    // 风速缓变
+    S.wind = 9 + Math.sin(now * 0.00055) * 1.4 + Math.sin(now * 0.0017) * 0.5;
+
+    // 迎角：提线越靠下，迎风角越大
+    S.alpha = 34 - 40 * S.t;
+    S.cl = liftCoef(S.alpha);
+
+    // 升力 vs 重力
+    S.lift = S.cl * S.wind * S.wind * 0.0154;
+    const acc = (S.lift - 1) * 1.6;
+
+    S.vy += acc * dt;
+    S.vy *= 0.97;
+    S.height = Math.max(0, Math.min(1.15, S.height + S.vy * dt * 0.6));
+
+    if (S.height <= 0.001) S.vy = Math.max(0, S.vy);
+
+    // 通关判定
+    if (!S.solved && S.height > 0.84) {
+      S.holdHigh += dt;
+      if (S.holdHigh > 0.8) {
+        S.solved = true;
+        hint.textContent = "上去了 · 就是那个位置";
+        ShiYi.completeGame("kite", { delay: 800 });
+      }
+    } else {
+      S.holdHigh = 0;
+    }
+
+    drawSky();
+    drawClouds(dt);
+    drawGusts(dt);
+    drawKite();
+    drawGauges();
+
+    // 状态提示
+    if (!S.solved) {
+      let msg;
+      if (S.alpha > 26) msg = "迎角太大 · 风从上面压下来，失速";
+      else if (S.alpha > 20) msg = "快失速了 · 提线再往上一点";
+      else if (S.alpha < 5) msg = "迎角太小 · 风兜不住";
+      else if (S.lift < 0.92) msg = "升力不够 · 提线往下挪";
+      else msg = "升力够了，等它爬";
+      hint.textContent = msg;
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 交互 ---------- */
+  function toLocal(e) {
+    const r = cv.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * W,
+      y: ((e.clientY - r.top) / r.height) * H,
+    };
+  }
+
+  function hitRing(pt) {
+    const p = kitePos();
+    const ry = p.y + (-KITE_H * 0.3 + S.t * KITE_H * 0.52);
+    const d = Math.hypot(pt.x - p.x, pt.y - ry);
+    return d < 46;
+  }
+
+  cv.addEventListener("pointerdown", (e) => {
+    const pt = toLocal(e);
+    if (!hitRing(pt)) return;
+    S.dragging = true;
+    cv.setPointerCapture(e.pointerId);
+    ShiYi.AudioKit.pluck(420, 0.2, 0.08);
+  });
+
+  cv.addEventListener("pointermove", (e) => {
+    if (!S.dragging) return;
+    const pt = toLocal(e);
+    const p = kitePos();
+    // 指针 y 反算到骨架上的比例
+    const top = p.y - KITE_H * 0.3;
+    const t = (pt.y - top) / (KITE_H * 0.52);
+    S.t = Math.max(0, Math.min(1, t));
+  });
+
+  function endDrag() {
+    S.dragging = false;
+  }
+  cv.addEventListener("pointerup", endDrag);
+  cv.addEventListener("pointercancel", endDrag);
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

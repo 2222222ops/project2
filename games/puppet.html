@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b09">
+<title>皮影戏 · 武松打虎 | 拾遗</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .cinema{
+    position:relative;width:100%;max-width:1000px;
+    aspect-ratio:1000/620;background:#000;border-radius:4px;overflow:hidden;
+    box-shadow:0 26px 70px rgba(0,0,0,.55);
+    container-type:inline-size;
+  }
+  .cinema video{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:contain;background:#000;
+    opacity:0;transition:opacity .14s linear;will-change:opacity,transform;
+  }
+  .cinema video.on{opacity:1}
+  .cinema.hot video.on{transform:scale(1.035);transition:opacity .14s linear,transform 2.6s cubic-bezier(.2,.7,.3,1)}
+  .cinedim{
+    position:absolute;left:0;right:0;bottom:0;height:30%;pointer-events:none;
+    background:linear-gradient(to top,rgba(6,3,1,.86),rgba(6,3,1,.5) 42%,transparent);
+    opacity:0;transition:opacity .3s ease;
+  }
+  .cinema.hot .cinedim{opacity:1}
+
+  .vig{
+    position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(120% 90% at 50% 46%,rgba(0,0,0,0) 44%,rgba(0,0,0,.55) 100%),
+      linear-gradient(to bottom,rgba(0,0,0,.42),rgba(0,0,0,0) 20%,rgba(0,0,0,0) 76%,rgba(0,0,0,.6));
+    mix-blend-mode:multiply;
+  }
+  .grain2{
+    position:absolute;inset:-20%;pointer-events:none;opacity:.05;
+    background-image:radial-gradient(rgba(255,255,255,.9) .6px,transparent .7px);
+    background-size:3px 3px;animation:grain2 .6s steps(2) infinite;
+  }
+  @keyframes grain2{
+    0%{transform:translate(0,0)}50%{transform:translate(-2px,1px)}100%{transform:translate(1px,-2px)}
+  }
+
+  .cinema .sub{
+    position:absolute;left:0;right:0;bottom:3.4%;text-align:center;
+    font-family:"Noto Serif CJK SC","Songti SC",serif;
+    font-size:clamp(13px,1.75cqw,20px);letter-spacing:.22em;
+    color:rgba(240,226,200,.94);
+    text-shadow:0 2px 18px rgba(0,0,0,.95),0 0 40px rgba(0,0,0,.8);
+    opacity:0;transition:opacity .5s ease;padding:0 8%;pointer-events:none;
+  }
+  .cinema .sub.on{opacity:1}
+  .cinema.hot .sub{opacity:0}
+
+  .qte{
+    position:absolute;left:50%;bottom:6%;transform:translate(-50%,14px);
+    display:flex;align-items:center;gap:14px;
+    padding:8px 20px 8px 9px;border-radius:999px;
+    background:linear-gradient(180deg,rgba(18,10,4,.94),rgba(8,4,1,.9));
+    border:1px solid rgba(232,192,120,.55);
+    box-shadow:0 10px 50px rgba(0,0,0,.75),0 0 90px 26px rgba(0,0,0,.4),inset 0 0 26px rgba(217,150,60,.14);
+    opacity:0;pointer-events:none;
+    transition:opacity .18s ease,transform .28s cubic-bezier(.2,.8,.3,1);
+  }
+  .qte.on{opacity:1;transform:translate(-50%,0)}
+  .ring{position:relative;width:clamp(48px,5.6cqw,62px);height:clamp(48px,5.6cqw,62px);flex:none}
+  .ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:3}
+  .ring .bg{stroke:rgba(232,192,120,.28)}
+  .ring .fg{stroke:#e8c078;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(232,192,120,.75))}
+  .ring .kk{
+    position:absolute;inset:0;display:grid;place-items:center;
+    font-size:clamp(21px,2.9cqw,30px);font-weight:600;color:#fff8e6;
+    text-shadow:0 0 22px rgba(255,214,150,.95),0 2px 6px rgba(0,0,0,.9);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  }
+  .qte .lbl{
+    font-family:"Noto Serif CJK SC","Songti SC",serif;
+    font-size:clamp(13px,1.5cqw,16px);letter-spacing:.34em;text-indent:.34em;
+    color:#f0dcb6;text-shadow:0 2px 12px #000;white-space:nowrap;
+  }
+  .qte.hit{animation:hitpulse .5s ease}
+  .qte.hit .ring .kk{color:#fff;text-shadow:0 0 26px #ffd68a}
+  .qte.miss .ring .fg{stroke:#c05a44}
+  .qte.miss .ring .kk{color:#e08a72}
+  @keyframes hitpulse{
+    0%{transform:translate(-50%,0) scale(1)}
+    35%{transform:translate(-50%,0) scale(1.09)}
+    100%{transform:translate(-50%,0) scale(1)}
+  }
+
+  .cinema::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    box-shadow:inset 0 0 0 0 rgba(255,214,150,0);
+  }
+  .cinema.punch::after{animation:ringin .42s ease-out}
+  @keyframes ringin{
+    0%{box-shadow:inset 0 0 70px 14px rgba(255,214,150,.62)}
+    100%{box-shadow:inset 0 0 0 0 rgba(255,214,150,0)}
+  }
+  .qte::after{
+    content:"";position:absolute;inset:-1px;border-radius:999px;
+    border:1px solid rgba(255,222,160,.95);opacity:0;pointer-events:none;
+  }
+  .qte.hit::after{animation:burst .46s ease-out}
+  @keyframes burst{
+    0%{opacity:.95;transform:scale(1)}
+    100%{opacity:0;transform:scale(1.55)}
+  }
+
+  .flash{position:absolute;inset:0;background:#7a1408;opacity:0;pointer-events:none;transition:opacity .12s}
+  .flash.on{opacity:.42;transition:opacity .06s}
+
+  .chap{
+    position:absolute;top:0;right:0;padding:3.4% 4%;
+    font-size:clamp(10px,1.1cqw,12px);letter-spacing:.3em;
+    color:rgba(233,215,185,.5);pointer-events:none;
+  }
+
+  .cover{
+    position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+    background:radial-gradient(70% 60% at 50% 45%,#1a0e05,#000 78%);
+    transition:opacity .8s ease;
+  }
+  .cover.out{opacity:0;pointer-events:none}
+  .cover h3{
+    margin:0;font-family:"Noto Serif CJK SC","Songti SC",serif;
+    font-size:clamp(30px,5.4cqw,56px);letter-spacing:.5em;text-indent:.5em;
+    color:#e8c78e;font-weight:600;text-shadow:0 0 60px rgba(217,150,60,.35);
+  }
+  .cover .ln{margin:18px auto 0;width:1px;height:44px;
+    background:linear-gradient(to bottom,transparent,rgba(217,178,113,.42),transparent)}
+  .cover p{margin:14px 0 0;font-size:clamp(10px,1.15cqw,12.5px);letter-spacing:.42em;color:rgba(233,215,185,.5)}
+  .go{
+    margin-top:30px;padding:11px 34px;border:1px solid rgba(217,178,113,.42);
+    background:transparent;color:#e8c78e;font-family:inherit;
+    font-size:clamp(13px,1.3cqw,15px);letter-spacing:.5em;text-indent:.5em;
+    cursor:pointer;transition:all .35s ease;border-radius:1px;
+  }
+  .go:hover{background:rgba(217,178,113,.1);border-color:#d9b271;box-shadow:0 0 40px rgba(217,150,60,.18)}
+  .go[disabled]{opacity:.35;cursor:default}
+
+  .again{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    display:flex;flex-direction:column;align-items:center;gap:18px;
+    opacity:0;pointer-events:none;transition:opacity 1s ease .6s;
+  }
+  .again.on{opacity:1;pointer-events:auto}
+  .again .t{font-size:clamp(11px,1.2cqw,13px);letter-spacing:.5em;color:rgba(233,215,185,.55)}
+
+  .tipbar{display:none;
+    position:absolute;left:50%;bottom:4.6%;transform:translateX(-50%);
+    font-size:clamp(10px,1.05cqw,11.5px);letter-spacing:.28em;
+    color:rgba(233,215,185,.32);opacity:0;transition:opacity .6s;white-space:nowrap;
+  }
+  .tipbar.on{opacity:1}
+
+  .progress .ver{
+    margin-left:10px;padding:2px 7px;border:1px solid rgba(214,150,60,.38);
+    border-radius:2px;font-size:10px;letter-spacing:.14em;color:#e0b877;
+  }
+
+  .keys-bar{
+    display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;
+    max-width:900px;padding:0 16px;
+  }
+  .keys-bar span{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:11.5px;letter-spacing:.14em;color:rgba(242,233,216,.48);
+  }
+  .keys-bar b{
+    display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;
+    border:1px solid rgba(242,233,216,.18);border-radius:4px;
+    font-size:12px;font-weight:500;color:rgba(242,233,216,.75);background:rgba(255,255,255,.03);
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="back" href="../index.html">← 回封面</a>
+  <div class="progress">其一 · 皮影戏<span class="ver">影戏版</span></div>
+</header>
+
+<main class="stage">
+  <div class="stage-head">
+    <h2>武松打虎</h2>
+    <p class="sub">
+      整折戏拍成了一条片子：先在景阳冈下喝酒，再上冈，虎才出来。中间两处，屏幕下沿会弹出按键——
+      按对了，故事顺着往下走，一格不卡；按慢了，虎就真撞上来，这一扑从头再来。
+    </p>
+  </div>
+
+  <div class="cinema" id="cinema">
+    <div id="vids"></div>
+    <div class="vig"></div>
+    <div class="grain2"></div>
+    <div class="cinedim"></div>
+    <div class="flash" id="flash"></div>
+
+    <div class="sub" id="sub"></div>
+
+    <div class="qte" id="qte">
+      <div class="ring">
+        <svg viewBox="0 0 62 62">
+          <circle class="bg" cx="31" cy="31" r="28"></circle>
+          <circle class="fg" id="arc" cx="31" cy="31" r="28"
+                  stroke-dasharray="175.9" stroke-dashoffset="175.9"></circle>
+        </svg>
+        <div class="kk" id="kk">←</div>
+      </div>
+      <div class="lbl" id="qlbl">侧身闪</div>
+    </div>
+
+    <div class="again" id="again">
+      <div class="t">一 折 演 完</div>
+      <button class="go" id="btnAgain">再 看 一 遍</button>
+    </div>
+
+    <div class="chap" id="chap">第一折 · 景阳冈</div>
+    <div class="tipbar" id="tip">按 ← ↑ 操控影人</div>
+
+    <div class="cover" id="cover">
+      <div>
+        <h3>武松打虎</h3>
+        <div class="ln"></div>
+        <p>皮 影 戏 · 互 动 一 折</p>
+        <button class="go" id="go">开 场</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="keys-bar">
+    <span><b>←</b>侧身闪</span>
+    <span><b>↑</b>提身跃起</span>
+    <span><b>空格</b>也算按了</span>
+    <span>手机：点画面左半边 / 上半边</span>
+  </div>
+
+  <p class="hint" id="hint">全片约四十秒。提示出来之前不用按，出来之后两秒内按对就成</p>
+
+  <div class="fact">
+    <b>皮影戏</b>，2011 年列入联合国教科文组织人类非遗名录。一个影人身上通常连着三根竹签——
+    脖子一根、两只手各一根，藏在幕后的"拿线人"就靠这三根签，让一块牛皮做出千军万马。
+    老艺人说：<b>影人不会自己动，动的是拿线的人心里的那出戏。</b>
+  </div>
+</main>
+
+<script src="../assets/app.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const BASE = "../assets/puppet/";
+  const FILM = BASE + "film.mp4";
+
+  /* ---------- 两处按键：就卡在片子上，按对了什么都不用切 ---------- */
+  const CUES = [
+    {
+      at: 16.63, end: 18.50, key: "ArrowLeft", label: "侧身闪",
+      checkpoint: 14.60, fail: BASE + "fail1.mp4",
+      line: "没闪开——虎扑了个正着。",
+    },
+    {
+      at: 23.85, end: 25.72, key: "ArrowUp", label: "提身跃起",
+      checkpoint: 21.55, fail: BASE + "fail2.mp4",
+      line: "扫中了脚踝，栽了。",
+    },
+  ];
+
+  /* ---------- 台词：一句一句，跟上画面上的事 ---------- */
+  const SUBS = [
+    [0.50, 2.30, "景阳冈下，一处酒家。"],
+    [2.30, 3.40, "店家：三碗不过冈，客人少饮。"],
+    [3.40, 5.10, "武松：筛酒来——"],
+    [5.10, 6.40, "一连三碗，提棒便走。"],
+    [6.40, 7.60, "店家在后头喊：冈上有虎。"],
+    [7.70, 10.10, "武松头也不回，上了景阳冈。"],
+    [10.10, 11.10, "风从岭上刮下来。"],
+    [11.10, 12.10, "酒气上涌，脚步发沉。"],
+    [12.10, 14.30, "树叶一阵乱翻，腥风扑面。"],
+    [14.40, 16.55, "吊睛白额大虫，从崖后扑出。"],
+    [19.00, 21.40, "一闪。虎扑了个空，砸在地上。"],
+    [21.65, 23.70, "虎伏地扫尾，专攻下三路。"],
+    [26.20, 28.40, "腾身跃起——虎从脚下窜过去了。"],
+    [28.70, 29.50, "虎伏在地上喘。"],
+    [29.60, 31.10, "一棒劈落。"],
+    [31.10, 32.00, "这一折，就此收势。"],
+  ];
+
+  const CHAPS = [
+    [0, "第一折 · 景阳冈"],
+    [14.60, "第二折 · 虎出"],
+    [21.55, "第三折 · 一棒"],
+    [32.05, "尾声"],
+  ];
+
+  const $ = (s) => document.querySelector(s);
+  const cinema = $("#cinema"), subEl = $("#sub"), qteEl = $("#qte"), arc = $("#arc");
+  const kkEl = $("#kk"), qlblEl = $("#qlbl"), flash = $("#flash"), tipEl = $("#tip");
+  const coverEl = $("#cover"), againEl = $("#again"), chapEl = $("#chap"), hintEl = $("#hint");
+  const ARC = 175.9;
+
+  /* 一条正片 + 两段"挨打"的插片 */
+  const box = $("#vids");
+  const film = document.createElement("video");
+  film.src = FILM;
+  film.className = "clip";
+  film.playsInline = true;
+  film.preload = "auto";
+  film.setAttribute("webkit-playsinline", "");
+  film.classList.add("on");
+  box.appendChild(film);
+
+  const fails = {};
+  for (const c of CUES) {
+    const v = document.createElement("video");
+    v.src = c.fail;
+    v.className = "clip";
+    v.playsInline = true;
+    v.preload = "auto";
+    v.muted = true;
+    box.appendChild(v);
+    fails[c.fail] = v;
+  }
+
+  let playing = false, raf = 0, qte = null, failing = false;
+  let ci = 0;            // 当前字幕下标
+  let chapter = "";
+
+  /* ---------- 几下零碎的音：正片自带配乐，这里只补按键的反馈 ---------- */
+  let AC = null;
+  function ac() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = false; } }
+    if (AC && AC.state === "suspended") AC.resume();
+    return AC || null;
+  }
+  function noiseBuf(a, sec) {
+    const n = Math.floor(a.sampleRate * sec);
+    const b = a.createBuffer(1, n, a.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+    return b;
+  }
+  function cymbal(gain) {
+    const a = ac(); if (!a) return;
+    const t = a.currentTime;
+    const nb = a.createBufferSource(); nb.buffer = noiseBuf(a, 0.9);
+    const hp = a.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 3600;
+    const g = a.createGain(); g.gain.setValueAtTime(0.10 * (gain || 1), t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.8);
+    nb.connect(hp).connect(g).connect(a.destination); nb.start(t);
+  }
+  function thud(gain) {
+    const a = ac(); if (!a) return;
+    const t = a.currentTime;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(130, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.2);
+    g.gain.setValueAtTime(0.22 * (gain || 1), t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.36);
+  }
+
+  /* ---------- 字幕与折次 ---------- */
+  function resetSubs() { ci = 0; subEl.classList.remove("on"); }
+  function tickSubs(t) {
+    if (qte && !qte.resolved) return;      // 按键时字幕让位
+    if (ci < SUBS.length && t >= SUBS[ci][0]) {
+      if (t <= SUBS[ci][1]) {
+        if (subEl.textContent !== SUBS[ci][2]) {
+          subEl.textContent = SUBS[ci][2];
+          subEl.classList.add("on");
+        } else if (!subEl.classList.contains("on")) {
+          subEl.classList.add("on");
+        }
+      } else {
+        subEl.classList.remove("on");
+        ci++;
+        return tickSubs(t);
+      }
+    }
+    for (let i = CHAPS.length - 1; i >= 0; i--) {
+      if (t >= CHAPS[i][0]) {
+        if (chapter !== CHAPS[i][1]) { chapter = CHAPS[i][1]; chapEl.textContent = chapter; }
+        break;
+      }
+    }
+  }
+
+  /* ---------- 按键提示 ---------- */
+  const ARROW = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓" };
+
+  function openQte(cue) {
+    qte = { cue: cue, start: performance.now(), resolved: false };
+    subEl.classList.remove("on");
+    kkEl.textContent = ARROW[cue.key] || cue.key;
+    qlblEl.textContent = cue.label;
+    qteEl.className = "qte on";
+    arc.style.strokeDashoffset = ARC;
+    cinema.classList.add("hot");
+    tipEl.classList.remove("on");
+    hintEl.textContent = "现在！按 " + kkEl.textContent + " " + cue.label;
+  }
+
+  function resolveQte(ok) {
+    if (!qte || qte.resolved) return;
+    qte.resolved = true;
+    const cue = qte.cue;
+    if (ok) {
+      /* 按对了：什么都不切，让片子自己往下演——这才是"连贯" */
+      cue.done = true;
+      qteEl.classList.add("hit");
+      cinema.classList.add("punch");
+      cymbal(1);
+      thud(0.5);
+      hintEl.textContent = "好——";
+      setTimeout(() => cinema.classList.remove("punch"), 440);
+      setTimeout(() => {
+        qteEl.className = "qte";
+        cinema.classList.remove("hot");
+      }, 700);
+    } else {
+      qteEl.classList.add("miss");
+      flash.classList.add("on");
+      setTimeout(() => flash.classList.remove("on"), 150);
+      thud(1.2);
+      hintEl.textContent = "慢了半拍";
+      setTimeout(() => startFail(cue), 220);
+    }
+  }
+
+  /* 挨打：插一段，再倒回这一扑的开头 */
+  function startFail(cue) {
+    const v = fails[cue.fail];
+    if (!v) return;
+    failing = true;
+    film.pause();
+    film.classList.remove("on");
+    v.currentTime = 0;
+    v.muted = false;
+    v.classList.add("on");
+    v.play().catch(() => {});
+    qteEl.className = "qte miss";
+    cinema.classList.remove("hot");
+    subEl.textContent = cue.line;
+    subEl.classList.add("on");
+    v.onended = () => {
+      v.classList.remove("on");
+      failing = false;
+      film.classList.add("on");
+      subEl.classList.remove("on");
+      resetSubs();
+      qte = null;
+      qteEl.className = "qte";
+      film.currentTime = cue.checkpoint;
+      film.play().catch(() => {});
+      hintEl.textContent = "再试一次：虎又要扑了";
+    };
+  }
+
+  /* ---------- 主循环 ---------- */
+  function loop() {
+    const t = film.currentTime;
+    if (!failing && playing) {
+      tickSubs(t);
+      if (qte && !qte.resolved) {
+        const cue = qte.cue;
+        const p = Math.min(1, (t - cue.at) / (cue.end - cue.at));
+        arc.style.strokeDashoffset = ARC * (1 - p);
+        if (p >= 1) resolveQte(false);
+      } else {
+        for (const cue of CUES) {
+          if (!cue.done && t >= cue.at && t < cue.end) { openQte(cue); break; }
+        }
+      }
+    }
+    raf = requestAnimationFrame(loop);
+  }
+
+  /* ---------- 输入 ---------- */
+  const KEYMAP = {
+    ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown",
+    a: "ArrowLeft", d: "ArrowRight", w: "ArrowUp", s: "ArrowDown",
+    A: "ArrowLeft", D: "ArrowRight", W: "ArrowUp", S: "ArrowDown",
+  };
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === " " || e.key === "Enter") {
+      if (!playing) { begin(); e.preventDefault(); return; }
+      if (qte && !qte.resolved) { resolveQte(true); e.preventDefault(); return; }
+    }
+    const k = KEYMAP[e.key];
+    if (!k) return;
+    e.preventDefault();
+    if (qte && !qte.resolved) resolveQte(k === qte.cue.key);
+  }, { passive: false });
+
+  cinema.addEventListener("pointerdown", (e) => {
+    if (!playing || !qte || qte.resolved) return;
+    const r = cinema.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    let hit;
+    if (qte.cue.key === "ArrowLeft" || qte.cue.key === "ArrowRight") hit = x < r.width / 2 ? "ArrowLeft" : "ArrowRight";
+    else hit = y < r.height / 2 ? "ArrowUp" : "ArrowDown";
+    resolveQte(hit === qte.cue.key);
+  });
+
+  /* ---------- 开场与收尾 ---------- */
+  function begin() {
+    if (playing) return;
+    playing = true;
+    for (const c of CUES) c.done = false;
+    ac();
+    coverEl.classList.add("out");
+    setTimeout(() => { coverEl.style.display = "none"; }, 900);
+    film.currentTime = 0;
+    film.muted = false;
+    film.volume = 0.92;
+    film.play().catch(() => {});
+    resetSubs();
+    tipEl.classList.add("on");
+    setTimeout(() => tipEl.classList.remove("on"), 4200);
+    hintEl.textContent = "看着就行，该按的时候会提示你";
+    cancelAnimationFrame(raf);
+    loop();
+  }
+
+  film.addEventListener("loadedmetadata", () => {
+    if (goBtn) { goBtn.disabled = false; goBtn.textContent = "开 场"; }
+  });
+
+  film.addEventListener("ended", () => {
+    playing = false;
+    againEl.classList.add("on");
+    subEl.classList.remove("on");
+    hintEl.textContent = "这一折演完了";
+  });
+
+  const goBtn = $("#go");
+  goBtn.addEventListener("click", begin);
+  $("#btnAgain").addEventListener("click", () => {
+    againEl.classList.remove("on");
+    begin();
+  });
+
+  /* 载入期间按钮先压住，别让人点了个空 */
+  goBtn.disabled = true;
+  goBtn.textContent = "载 入 中";
+  film.addEventListener("canplay", () => { goBtn.disabled = false; goBtn.textContent = "开 场"; }, { once: true });
+  setTimeout(() => { if (goBtn.disabled) { goBtn.disabled = false; goBtn.textContent = "开 场"; } }, 5000);
+
+  /* 调试：?t=16.6 直接跳到某个时刻，?mute=1 静音 */
+  const q = new URLSearchParams(location.search);
+  if (q.get("mute") === "1") film.muted = true;
+  if (q.get("t")) {
+    coverEl.style.display = "none";
+    playing = true;
+    film.currentTime = parseFloat(q.get("t"));
+    film.play().catch(() => {});
+    cancelAnimationFrame(raf);
+    loop();
+  }
+  if (q.get("debug") === "1") window.__W__ = { get t() { return film.currentTime; }, get qte() { return qte; }, CUES, SUBS, film };
+})();
+</script>
+</body>
+</html>

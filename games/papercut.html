@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b09">
+<title>剪纸 · 一刀不断 | 拾遗</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .canvas-box canvas { cursor: crosshair; }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<header class="topbar">
+  <a class="back" href="../index.html">← 回封面</a>
+  <div class="progress">其二 · 剪纸</div>
+</header>
+
+<main class="stage">
+  <div class="stage-head">
+    <h2>一刀不断</h2>
+    <p class="sub">
+      纸已经折成六折。按住鼠标，顺着三条虚线剪下去——剪完它自己会展开。
+    </p>
+  </div>
+
+  <div class="canvas-box">
+    <canvas id="cv"></canvas>
+  </div>
+
+  <p class="hint" id="hint">按住并沿虚线拖动</p>
+
+  <div class="fact">
+    <b>中国剪纸</b>，2009 年列入联合国教科文组织人类非遗名录。真正的剪法是把纸折起来剪，
+    剪的时候只看见一小块，展开才知道成了什么。所以老手说：<b>剪之前，心里得先有那张纸</b>。
+  </div>
+</main>
+
+<script src="../assets/app.js"></script>
+<script>
+(() => {
+  /* ================= 画布 ================= */
+  const W = 1000, H = 560;
+  const CX = 500, CY = 290, R = 238;
+  const SPAN = 60;            // 六折 → 每折 60°
+
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const hint = document.getElementById("hint");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  // 离屏：存"折好的这片纸 + 已剪开的缝"
+  const off = document.createElement("canvas");
+  off.width = W * dpr;
+  off.height = H * dpr;
+  const oc = off.getContext("2d");
+  oc.scale(dpr, dpr);
+
+  const rad = (d) => (d * Math.PI) / 180;
+  const A0 = -90 - SPAN / 2, A1 = -90 + SPAN / 2;
+
+  /* ================= 剪线 ================= */
+  // 每条线由采样点组成，点被"剪过"后标记 done
+  function makeLine(fnAngle, fnRadius, steps) {
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const a = rad(fnAngle(t));
+      const r = fnRadius(t);
+      pts.push({
+        x: CX + Math.cos(a) * r,
+        y: CY + Math.sin(a) * r,
+        done: false,
+      });
+    }
+    return pts;
+  }
+
+  const LINES = [
+    // 内圈：中心的小花
+    makeLine(
+      (t) => A0 + 4 + (SPAN - 8) * t,
+      (t) => R * (0.30 + 0.055 * Math.sin(t * Math.PI * 4)),
+      90
+    ),
+    // 中圈：花瓣
+    makeLine(
+      (t) => A0 + 1 + (SPAN - 2) * t,
+      (t) => R * (0.60 + 0.085 * Math.abs(Math.sin(t * Math.PI * 3))),
+      120
+    ),
+    // 外圈：锯齿花边
+    makeLine(
+      (t) => A0 + (SPAN) * t,
+      (t) => R * (0.86 + 0.05 * Math.sign(Math.sin(t * Math.PI * 7) || 1)),
+      140
+    ),
+  ];
+
+  const TOTAL = LINES.reduce((s, l) => s + l.length, 0);
+  const doneCount = () => LINES.reduce((s, l) => s + l.filter((p) => p.done).length, 0);
+
+  /* ================= 画纸 ================= */
+  function paintPaper() {
+    oc.clearRect(0, 0, W, H);
+
+    oc.save();
+    oc.beginPath();
+    oc.moveTo(CX, CY);
+    oc.arc(CX, CY, R, rad(A0), rad(A1));
+    oc.closePath();
+    oc.clip();
+
+    // 红纸底色
+    const g = oc.createLinearGradient(CX - R, CY - R, CX + R * 0.6, CY);
+    g.addColorStop(0, "#d0492f");
+    g.addColorStop(0.55, "#c03d28");
+    g.addColorStop(1, "#a8341f");
+    oc.fillStyle = g;
+    oc.fillRect(0, 0, W, H);
+
+    // 纸纤维
+    oc.globalAlpha = 0.06;
+    for (let i = 0; i < 1400; i++) {
+      oc.fillStyle = Math.random() > 0.5 ? "#ffffff" : "#5d1a0c";
+      oc.fillRect(
+        CX - R + Math.random() * R * 2,
+        CY - R + Math.random() * R * 2,
+        Math.random() * 7 + 1,
+        Math.random() * 1.6 + 0.4
+      );
+    }
+    oc.globalAlpha = 1;
+
+    oc.restore();
+  }
+
+  /* ================= 剪 ================= */
+  let cutting = false;
+  let lastPt = null;
+  const scraps = [];
+
+  function bite(x, y, r) {
+    oc.globalCompositeOperation = "destination-out";
+    oc.beginPath();
+    oc.arc(x, y, r, 0, Math.PI * 2);
+    oc.fillStyle = "#000";
+    oc.fill();
+    oc.globalCompositeOperation = "source-over";
+  }
+
+  function cutAt(x, y) {
+    // 沿移动轨迹连续下刀，避免快速拖动断开
+    if (lastPt) {
+      const d = Math.hypot(x - lastPt.x, y - lastPt.y);
+      const steps = Math.ceil(d / 4);
+      for (let i = 1; i <= steps; i++) {
+        const px = lastPt.x + ((x - lastPt.x) * i) / steps;
+        const py = lastPt.y + ((y - lastPt.y) * i) / steps;
+        bite(px, py, 5.2);
+      }
+    } else {
+      bite(x, y, 5.2);
+    }
+    lastPt = { x, y };
+
+    // 标记被剪到的采样点
+    let hit = false;
+    for (const line of LINES) {
+      for (const p of line) {
+        if (p.done) continue;
+        if (Math.hypot(p.x - x, p.y - y) < 15) {
+          p.done = true;
+          hit = true;
+        }
+      }
+    }
+
+    if (hit) {
+      ShiYi.AudioKit.noise(0.06, 0.05);
+      for (let i = 0; i < 3; i++) {
+        scraps.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 60,
+          vy: -Math.random() * 40 - 10,
+          life: 1,
+          w: 3 + Math.random() * 4,
+          rot: Math.random() * 6,
+        });
+      }
+    }
+  }
+
+  /* ================= 展开 ================= */
+  let unfold = 0;            // 0 → 1
+  let unfolding = false;
+  let solved = false;
+
+  function startUnfold() {
+    if (unfolding || solved) return;
+    unfolding = true;
+    hint.textContent = "展开——";
+    ShiYi.AudioKit.gong(1.4, 0.2);
+  }
+
+  /* ================= 绘制 ================= */
+  function drawBackdrop() {
+    // 窗纸
+    const g = ctx.createRadialGradient(CX, CY - 30, 40, CX, CY, 620);
+    g.addColorStop(0, "#f3e8cf");
+    g.addColorStop(0.55, "#e6d5b4");
+    g.addColorStop(1, "#c9b18a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // 窗格
+    ctx.strokeStyle = "rgba(120,92,58,.14)";
+    ctx.lineWidth = 10;
+    for (let x = -H; x < W + H; x += 92) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + H, H);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, H);
+      ctx.lineTo(x + H, 0);
+      ctx.stroke();
+    }
+
+    // 四角压暗
+    const v = ctx.createRadialGradient(CX, CY, 200, CX, CY, 720);
+    v.addColorStop(0, "rgba(60,30,10,0)");
+    v.addColorStop(1, "rgba(60,30,10,.35)");
+    ctx.fillStyle = v;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawScraps() {
+    for (const s of scraps) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(s.life, 0);
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      ctx.fillStyle = "#b83a24";
+      ctx.fillRect(-s.w / 2, -s.w / 4, s.w, s.w / 2);
+      ctx.restore();
+    }
+  }
+
+  function drawGuides() {
+    if (unfolding || solved) return;
+
+    // 折边
+    ctx.save();
+    ctx.setLineDash([3, 6]);
+    ctx.strokeStyle = "rgba(80,20,8,.35)";
+    ctx.lineWidth = 1.4;
+    [A0, A1].forEach((a) => {
+      ctx.beginPath();
+      ctx.moveTo(CX, CY);
+      ctx.lineTo(CX + Math.cos(rad(a)) * R, CY + Math.sin(rad(a)) * R);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 三条剪线
+    LINES.forEach((line, li) => {
+      ctx.save();
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 7]);
+      ctx.strokeStyle = "rgba(255,246,228,.72)";
+      ctx.beginPath();
+      line.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.stroke();
+
+      // 剪刀起点提示
+      const head = line.find((p) => !p.done);
+      if (head) {
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(head.x, head.y, 9, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255,255,255,.95)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(head.x, head.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = "#fff";
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+  }
+
+  function drawPaper() {
+    // 一片 → 六片，逐片旋转淡入
+    const n = unfolding || solved ? 6 : 1;
+    for (let i = 0; i < n; i++) {
+      let p = 1;
+      if (unfolding || solved) {
+        p = Math.max(0, Math.min(1, unfold * 6 - i));
+      }
+      if (p <= 0) continue;
+
+      ctx.save();
+      ctx.globalAlpha = p;
+      ctx.translate(CX, CY);
+      ctx.rotate(rad(i * SPAN - (1 - p) * 42));
+      ctx.translate(-CX, -CY);
+
+      // 纸的投影
+      ctx.shadowColor = "rgba(70,26,10,.28)";
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 3;
+      ctx.drawImage(off, 0, 0, W, H);
+
+      ctx.restore();
+    }
+  }
+
+  /* ================= 主循环 ================= */
+  let last = performance.now();
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    // 展开推进
+    if (unfolding && unfold < 1) {
+      unfold = Math.min(1, unfold + dt * 0.85);
+      if (unfold > 0.32 && unfold - dt * 0.85 <= 0.32) ShiYi.AudioKit.pluck(523.3, 0.7, 0.16);
+      if (unfold >= 1 && !solved) {
+        solved = true;
+        hint.textContent = "六折展开，一朵团花";
+        ShiYi.completeGame("papercut", { delay: 700 });
+      }
+    }
+
+    // 粒子
+    for (let i = scraps.length - 1; i >= 0; i--) {
+      const s = scraps[i];
+      s.vy += 420 * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.rot += dt * 5;
+      s.life -= dt * 0.9;
+      if (s.life <= 0) scraps.splice(i, 1);
+    }
+
+    drawBackdrop();
+    drawPaper();
+    drawScraps();
+    drawGuides();
+
+    // 进度
+    if (!solved) {
+      const d = doneCount();
+      const p = d / TOTAL;
+      if (!unfolding && p >= 0.86 && d > 0) startUnfold();
+
+      // 右上角进度条
+      const bw = 132, bx = W - bw - 28, by = 28;
+      ctx.save();
+      ctx.fillStyle = "rgba(60,26,10,.16)";
+      ctx.fillRect(bx, by, bw, 6);
+      ctx.fillStyle = "#c8422f";
+      ctx.fillRect(bx, by, bw * Math.min(p / 0.86, 1), 6);
+
+      ctx.fillStyle = "rgba(60,26,10,.62)";
+      ctx.font = "13px " + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = "right";
+      ctx.fillText("已剪 " + Math.round(Math.min(p / 0.86, 1) * 100) + "%", bx + bw, by + 26);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ================= 交互 ================= */
+  function toLocal(e) {
+    const r = cv.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * W,
+      y: ((e.clientY - r.top) / r.height) * H,
+    };
+  }
+
+  cv.addEventListener("pointerdown", (e) => {
+    if (unfolding || solved) return;
+    cutting = true;
+    lastPt = null;
+    cv.setPointerCapture(e.pointerId);
+    const p = toLocal(e);
+    cutAt(p.x, p.y);
+  });
+
+  cv.addEventListener("pointermove", (e) => {
+    if (!cutting) return;
+    const p = toLocal(e);
+    cutAt(p.x, p.y);
+  });
+
+  function stop() {
+    cutting = false;
+    lastPt = null;
+  }
+  cv.addEventListener("pointerup", stop);
+  cv.addEventListener("pointercancel", stop);
+  cv.addEventListener("pointerleave", stop);
+
+  /* ================= 启动 ================= */
+  paintPaper();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

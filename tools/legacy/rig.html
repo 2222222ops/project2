@@ -1,0 +1,2603 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b09">
+<title>皮影戏 · 拿线的人 | 拾遗</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .canvas-box { position: relative; }
+  .canvas-box canvas#cv { cursor: grab; }
+  .canvas-box canvas#cv.dragging { cursor: grabbing; }
+
+  /* 摄像头预览：和控制按钮放在同一行 */
+  .cam-panel {
+    position: relative;
+    width: 190px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #140a05;
+    border: 1px solid rgba(232, 200, 106, 0.38);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+    flex: 0 0 auto;
+  }
+  .cam-panel[hidden] { display: none; }
+  .cam-panel video {
+    display: block; width: 100%; height: 142px;
+    object-fit: cover;
+    transform: scaleX(-1);          /* 镜像，像照镜子 */
+    background: #000;
+  }
+  .cam-panel canvas {
+    position: absolute; left: 0; top: 0;
+    width: 100%; height: 142px;
+    pointer-events: none;
+  }
+  .cam-bar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 8px;
+    font-size: 11px; letter-spacing: 0.04em;
+    color: rgba(242, 233, 216, 0.72);
+    background: rgba(20, 10, 5, 0.92);
+  }
+  .cam-bar i {
+    flex: 1; height: 4px; border-radius: 2px;
+    background: rgba(242, 233, 216, 0.16);
+    overflow: hidden;
+  }
+  .cam-bar i b {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, #e8c86a, #f4682d);
+    transition: width 0.08s linear;
+  }
+
+  /* 按钮行 */
+  .ctl-row {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    align-items: center;
+    justify-content: center;
+    margin: 18px 0 24px;
+  }
+  .ghost-btn {
+    padding: 9px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(232, 200, 106, 0.42);
+    background: rgba(232, 200, 106, 0.07);
+    color: rgba(246, 214, 160, 0.94);
+    font: inherit; font-size: 13.5px; letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background 0.18s, border-color 0.18s, opacity 0.2s;
+  }
+  .ghost-btn:hover { background: rgba(232, 200, 106, 0.16); border-color: rgba(232, 200, 106, 0.7); }
+  .ghost-btn[hidden] { display: none; }
+  .ghost-btn.on {
+    background: rgba(212, 66, 36, 0.22);
+    border-color: rgba(242, 110, 70, 0.72);
+    color: #ffd9b0;
+  }
+  .ghost-btn:disabled { opacity: 0.42; cursor: default; }
+
+  @media (max-width: 640px) {
+    .cam-panel { width: 116px; }
+    .cam-panel video, .cam-panel canvas { height: 88px; }
+    .ghost-btn { padding: 8px 16px; font-size: 12.5px; }
+  }
+
+  /* 演完后嵌入的真实皮影戏视频 */
+  .video-box {
+    margin-top: 22px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(232, 200, 106, 0.28);
+    background: #0b0603;
+    aspect-ratio: 16 / 9;
+  }
+  .video-box iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+  /* ---------- 键位条 ---------- */
+  .keys {
+    display: flex; flex-wrap: wrap; gap: 8px 16px;
+    justify-content: center;
+    margin: -4px 0 20px;
+    font-size: 12.5px; letter-spacing: 0.04em;
+    color: rgba(205, 191, 168, 0.74);
+  }
+  .keys span { display: inline-flex; align-items: center; gap: 5px; }
+  .keys b {
+    display: inline-block; min-width: 24px; padding: 5px 8px;
+    text-align: center; border-radius: 6px;
+    border: 1px solid rgba(232, 200, 106, 0.34);
+    border-bottom-width: 2px;
+    background: rgba(232, 200, 106, 0.09);
+    font: 600 11.5px/1 var(--sans);
+    color: var(--gold-lt);
+    letter-spacing: 0;
+  }
+
+  /* ---------- 三幕指示 ---------- */
+  .actbar {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; flex-wrap: wrap;
+    margin: 22px 0 0;
+  }
+  .actbar .node {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 15px; border-radius: 999px;
+    border: 1px solid rgba(232, 200, 106, 0.16);
+    background: rgba(255, 255, 255, 0.02);
+    font-size: 12.5px; letter-spacing: 0.1em;
+    color: rgba(205, 191, 168, 0.6);
+    transition: color 0.25s, border-color 0.25s, background 0.25s;
+  }
+  .actbar .node i {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor; opacity: 0.6;
+  }
+  .actbar .node.on {
+    border-color: rgba(232, 200, 106, 0.62);
+    background: rgba(232, 200, 106, 0.13);
+    color: var(--gold-lt);
+  }
+  .actbar .node.on i { opacity: 1; box-shadow: 0 0 8px rgba(232, 200, 106, 0.8); }
+  .actbar .node.done {
+    border-color: rgba(74, 124, 89, 0.55);
+    background: rgba(74, 124, 89, 0.13);
+    color: #8fbf9c;
+  }
+  .actbar .sep { width: 14px; height: 1px; background: rgba(232, 200, 106, 0.2); }
+
+  /* ---------- 序幕：先看这出戏，再动手 ---------- */
+  .prologue {
+    position: fixed; inset: 0; z-index: 80;
+    display: flex; align-items: center; justify-content: center;
+    padding: 22px;
+    background: radial-gradient(120% 90% at 50% 0%, rgba(56, 28, 14, 0.985), rgba(9, 6, 4, 1) 68%);
+    backdrop-filter: blur(7px);
+  }
+  .prologue[hidden] { display: none; }
+  .prologue-card {
+    width: min(600px, 100%);
+    padding: 34px 28px 24px;
+    border-radius: 14px;
+    text-align: center;
+    border: 1px solid rgba(232, 200, 106, 0.3);
+    background: linear-gradient(180deg, rgba(40, 22, 12, 0.94), rgba(17, 10, 6, 0.97));
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 220, 160, 0.07);
+  }
+  .pl-eyebrow {
+    font-size: 11px; letter-spacing: 0.34em;
+    color: rgba(232, 200, 106, 0.66);
+    margin-bottom: 14px;
+  }
+  .pl-title {
+    font-family: var(--serif);
+    font-size: clamp(25px, 5vw, 36px);
+    letter-spacing: 0.08em;
+    color: var(--paper);
+  }
+  .pl-sub {
+    margin-top: 11px;
+    font-size: 13px; line-height: 1.95;
+    color: var(--paper-dim);
+  }
+  .pl-acts {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 9px; margin: 22px 0 22px;
+  }
+  .pl-act {
+    padding: 12px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(232, 200, 106, 0.18);
+    background: rgba(232, 200, 106, 0.055);
+  }
+  .pl-act b {
+    display: block;
+    font-family: var(--serif);
+    font-size: 15px; letter-spacing: 0.12em;
+    color: var(--gold-lt);
+  }
+  .pl-act span {
+    display: block; margin-top: 6px;
+    font-size: 11.5px; line-height: 1.6;
+    color: rgba(205, 191, 168, 0.82);
+  }
+  .pl-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .pl-btns .primary {
+    padding: 11px 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(242, 110, 70, 0.6);
+    background: linear-gradient(180deg, rgba(212, 66, 36, 0.92), rgba(166, 46, 24, 0.92));
+    color: #ffe9d2;
+    font: inherit; font-size: 13.5px; letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: filter 0.18s;
+  }
+  .pl-btns .primary:hover { filter: brightness(1.13); }
+  .pl-note {
+    margin-top: 16px;
+    font-size: 11px; letter-spacing: 0.04em;
+    color: rgba(205, 191, 168, 0.55);
+  }
+  @media (max-width: 640px) {
+    .pl-acts { grid-template-columns: 1fr; gap: 7px; margin: 18px 0; }
+    .pl-act { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; }
+    .pl-act b { flex: 0 0 auto; }
+    .pl-act span { margin-top: 0; }
+    .prologue-card { padding: 26px 20px 20px; }
+  }
+
+  /* 版本角标：用来确认你打开的是不是新版 */
+  .ver {
+    margin-left: 10px;
+    font-size: 10px; letter-spacing: 0.1em;
+    color: rgba(205, 191, 168, 0.5);
+    align-self: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<!-- 序幕：进来先说清这是一出戏，不是一堆可拖的点 -->
+<div class="prologue" id="prologue">
+  <div class="prologue-card">
+    <div class="pl-eyebrow">拾 遗 · 其 一</div>
+    <div class="pl-title">皮影 · 武松打虎</div>
+    <p class="pl-sub">
+      你今天是幕后那个拿线的人。一个动作一个键 ——
+      先学四式基本功，再躲开老虎的六次扑击，一棒打下去。
+    </p>
+    <div class="pl-acts">
+      <div class="pl-act"><b>一 · 学</b><span>举棒、迈步、闪身<br>沉身 四式基本功</span></div>
+      <div class="pl-act"><b>二 · 演</b><span>虎扑六次，照提示躲<br>最后劈它一棒</span></div>
+      <div class="pl-act"><b>三 · 成</b><span>落幕谢客<br>这一出是你演的</span></div>
+    </div>
+    <div class="pl-btns">
+      <button class="primary" id="plKeys">开演 · 用键盘</button>
+      <button class="ghost-btn" id="plCam">用摄像头（体感）</button>
+    </div>
+    <p class="pl-note">摄像头画面只在你的电脑上算一个动作，不上传、不录制</p>
+  </div>
+</div>
+
+<header class="topbar">
+  <a class="back" href="../index.html">← 回封面</a>
+  <div class="progress">其一 · 皮影戏<span class="ver">v0.5 造型版</span></div>
+</header>
+
+<main class="stage">
+  <div class="stage-head">
+    <h2>拿线的人</h2>
+    <p class="sub">
+      一台戏，三幕：先学四个基本功，再躲开老虎六次扑击、一棒打下去，最后看你自己演的这一整段。
+    </p>
+  </div>
+
+  <div class="actbar" id="actbar">
+    <span class="node on" data-a="0"><i></i>一 · 学</span>
+    <span class="sep"></span>
+    <span class="node" data-a="1"><i></i>二 · 演</span>
+    <span class="sep"></span>
+    <span class="node" data-a="2"><i></i>三 · 成</span>
+  </div>
+
+  <div class="ctl-row">
+    <div class="cam-panel" id="camPanel" hidden>
+      <video id="cam" playsinline muted autoplay></video>
+      <canvas id="camOv"></canvas>
+      <div class="cam-bar">
+        <span>动作</span>
+        <i><b id="camV"></b></i>
+        <span id="camTxt">待机</span>
+      </div>
+    </div>
+    <button class="ghost-btn" id="btnCam">用摄像头做动作</button>
+    <button class="ghost-btn" id="btnWatch" hidden>看一段真皮影戏</button>
+  </div>
+
+  <div class="canvas-box">
+    <canvas id="cv"></canvas>
+  </div>
+
+  <div class="keys" id="keys">
+    <span><b>↑</b>迈步</span>
+    <span><b>←</b>闪身</span>
+    <span><b>→</b>举棒</span>
+    <span><b>↓</b>劈下</span>
+    <span><b>Shift</b><b>↓</b>沉身</span>
+    <span><b>空格</b>抱拳</span>
+  </div>
+
+  <p class="hint" id="hint">按提示的键，影人跟着你动</p>
+
+  <div class="fact">
+    <b>皮影戏</b>，2011 年列入联合国教科文组织人类非遗名录。一个影人身上通常连着三根竹签——
+    脖子一根、两只手各一根，藏在幕后的"拿线人"就靠这三根签，让一块牛皮做出千军万马。
+    老艺人说：<b>影人不会自己动，动的是拿线的人心里的那出戏。</b>
+  </div>
+</main>
+
+<script src="../assets/app.js"></script>
+<script>
+(() => {
+  const W = 1000, H = 620;
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const hint = document.getElementById("hint");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  const FONT = () => getComputedStyle(document.body).fontFamily;
+
+
+  /* ---------- 骨架状态 ---------- */
+  const S = {
+    hip: { x: 500, y: 432 },
+    hipY: 0,          // 髋部升降（沉身下蹲用）
+    torsoLen: 104,
+    headLen: 39,
+    armL: [76, 68],
+    armR: [76, 68],
+    legL: [88, 82],
+    legR: [88, 82],
+    torsoAng: -Math.PI / 2,
+    headAng: -Math.PI / 2 - 0.16,
+    handL: { x: 404, y: 396 },
+    handR: { x: 596, y: 396 },
+    footL: { x: 462, y: 590 },
+    footR: { x: 538, y: 590 },
+    drag: null,
+    t: 0,
+  };
+
+  const PTS = ["handL", "handR", "footL", "footR"];
+  const LABEL = { handL: "左手", handR: "右手", footL: "左脚", footR: "右脚" };
+
+  const P = (hl, hr, fl, fr, hipY = 0, kneeFwd = false) => ({ handL: hl, handR: hr, footL: fl, footR: fr, hipY, kneeFwd });
+  const pt = (x, y) => ({ x, y });
+
+  /* ---------- 姿势库 ---------- */
+  const POSE = {
+    idle:    P(pt(442, 430), pt(558, 430), pt(430, 592), pt(570, 592)),
+    baquan:  P(pt(462, 368), pt(538, 368), pt(440, 592), pt(560, 592)),   // 抱拳亮相
+    raise:   P(pt(452, 392), pt(548, 222), pt(436, 592), pt(568, 592)),   // 举棒过顶
+    step:    P(pt(428, 462), pt(578, 388), pt(420, 592), pt(560, 592)),   // 迈步向前
+    back:    P(pt(414, 396), pt(590, 358), pt(424, 592), pt(578, 592)),   // 侧身闪避
+    chop:    P(pt(424, 356), pt(566, 432), pt(420, 586), pt(556, 592)),   // 一棒劈下
+    settle:  P(pt(452, 406), pt(556, 398), pt(436, 592), pt(564, 592)),   // 收势
+    crouch:  P(pt(444, 424), pt(556, 424), pt(430, 596), pt(556, 596), 46, true),  // 沉身下蹲
+  };
+
+  /* ---------- 第一幕：三个基本动作 ---------- */
+  const LESSON = [
+    { name: "举棒", act: "raise",  pose: POSE.raise,  body: "upper", key: "→",
+      tip: "右手举过头顶，左手压在腰侧" },
+    { name: "迈步", act: "step",   pose: POSE.step,   body: "lower", key: "↑",
+      tip: "左脚向前踏出去，双手前后分开" },
+    { name: "闪身", act: "back",   pose: POSE.back,   body: "side",  key: "←",
+      tip: "重心后撤，侧过身去" },
+    { name: "沉身", act: "crouch", pose: POSE.crouch, body: "lower", key: "Shift+↓",
+      tip: "沉髋下蹲，双手收到身前" },
+  ];
+
+  /* ---------- 第二幕：戏折子《武松打虎》 ---------- */
+  const SCRIPT = [
+    { name: "亮相", act: "baquan", pose: POSE.baquan, body: "mid",   key: "空格",
+      line: "武松：酒家！取酒来——" },
+    { name: "举棒", act: "raise",  pose: POSE.raise,  body: "upper", key: "→",
+      line: "提棒在手，气沉丹田" },
+    { name: "闪身", act: "back",   pose: POSE.back,   body: "side",  key: "←",
+      line: "虎自左扑来，侧身避过" },
+    { name: "劈下", act: "chop",   pose: POSE.chop,   body: "whole", key: "↓",
+      line: "一棒劈落——" },
+    { name: "收势", act: "baquan", pose: POSE.settle, body: "mid",   key: "空格",
+      line: "虎伏于地，收势抱拳" },
+  ];
+
+  /* ---------- 幕与进度 ---------- */
+  const G = {
+    act: 0,          // 0 学 · 1 演 · 2 成
+    step: 0,
+    hold: 0,
+    frames: [],      // 每一拍完成时记下的姿势
+    actAt: 0,        // 本幕开始时间，用于入场动画
+    beat: 0,         // 回放进度
+    replayT: 0,
+    replaying: false,
+    replayDone: false,
+    finalAt: 0,
+    beatAt: 0,       // 本拍开始时间，用于"卡住了"的应急跳过
+  };
+
+  const HOLD_TIME = 0.9;   // 姿势保持多久算成
+  const TOL = 46;          // 判定容差（像素）
+
+  function stageList() { return G.act === 0 ? LESSON : SCRIPT; }
+  function curBeat() { return stageList()[G.step] || null; }
+
+  /* ---------- 两段 IK ---------- */
+  // 腿单独挑解：膝朝身体中线那一支。左右髋已经分开，所以膝不会打架，
+  // 看上去是正常站姿，而不是外八字的罗圈腿。
+  function ikKnee(sx, sy, tx, ty, l1, l2) {
+    const a = ik(sx, sy, tx, ty, l1, l2, 1);
+    const b = ik(sx, sy, tx, ty, l1, l2, -1);
+    return Math.abs(a.ex - 500) > Math.abs(b.ex - 500) ? a : b;
+  }
+
+  function ik(sx, sy, tx, ty, l1, l2, sign) {
+    let dx = tx - sx, dy = ty - sy;
+    let d = Math.hypot(dx, dy) || 0.001;
+    const maxD = l1 + l2 - 1;
+    const minD = Math.abs(l1 - l2) + 1;
+
+    if (d > maxD) { const k = maxD / d; dx *= k; dy *= k; d = maxD; }
+    if (d < minD) { const k = minD / d; dx *= k; dy *= k; d = minD; }
+
+    const base = Math.atan2(dy, dx);
+    let cosA = (d * d + l1 * l1 - l2 * l2) / (2 * d * l1);
+    cosA = Math.max(-1, Math.min(1, cosA));
+    const a = Math.acos(cosA) * sign;
+
+    return {
+      sx, sy,
+      ex: sx + Math.cos(base + a) * l1,
+      ey: sy + Math.sin(base + a) * l1,
+      hx: sx + dx,
+      hy: sy + dy,
+    };
+  }
+
+  // 肘/膝自动朝外：两组解里挑离身体中线更远的那组
+  // 蹲下时膝要朝前（+x），不能朝两侧劈开
+  function ikFwd(sx, sy, tx, ty, l1, l2) {
+    const a = ik(sx, sy, tx, ty, l1, l2, 1);
+    const b = ik(sx, sy, tx, ty, l1, l2, -1);
+    return a.ex > b.ex ? a : b;
+  }
+
+  function ikBest(sx, sy, tx, ty, l1, l2) {
+    const a = ik(sx, sy, tx, ty, l1, l2, 1);
+    const b = ik(sx, sy, tx, ty, l1, l2, -1);
+    // 肘要往下坠，不能横着架起来——横架起来就像健美运动员
+    return a.ey > b.ey ? a : b;
+  }
+
+  /* ---------- 计算全身关节 ---------- */
+  function solve() {
+    const breathe = Math.sin(S.t * 0.0016) * 2.2;
+    const hip = { x: S.hip.x, y: S.hip.y + breathe };
+
+    const neck = {
+      x: hip.x + Math.cos(S.torsoAng) * S.torsoLen,
+      y: hip.y + Math.sin(S.torsoAng) * S.torsoLen,
+    };
+    const head = {
+      x: neck.x + Math.cos(S.headAng) * S.headLen,
+      y: neck.y + Math.sin(S.headAng) * S.headLen,
+    };
+
+    const perp = S.torsoAng + Math.PI / 2;
+    const shL = { x: neck.x + Math.cos(perp) * 23, y: neck.y + Math.sin(perp) * 23 + 12 };
+    const shR = { x: neck.x - Math.cos(perp) * 23, y: neck.y - Math.sin(perp) * 23 + 12 };
+
+    const armL = ikBest(shL.x, shL.y, S.handL.x, S.handL.y, S.armL[0], S.armL[1]);
+    const armR = ikBest(shR.x, shR.y, S.handR.x, S.handR.y, S.armR[0], S.armR[1]);
+    const hipL = { x: hip.x - 13, y: hip.y };
+    const hipR = { x: hip.x + 13, y: hip.y };
+    const kf = S.kneeFwd ? ikFwd : ikKnee;
+    const legL = kf(hipL.x, hipL.y, S.footL.x, S.footL.y, S.legL[0], S.legL[1]);
+    const legR = kf(hipR.x, hipR.y, S.footR.x, S.footR.y, S.legR[0], S.legR[1]);
+
+    S.handL = { x: armL.hx, y: armL.hy };
+    S.handR = { x: armR.hx, y: armR.hy };
+    S.footL = { x: legL.hx, y: legL.hy };
+    S.footR = { x: legR.hx, y: legR.hy };
+
+    return { hip, neck, head, shL, shR, armL, armR, legL, legR };
+  }
+
+  /* 按某个姿势解算关节（不改动玩家当前状态） */
+  function solvePose(pose) {
+    const bak = { handL: S.handL, handR: S.handR, footL: S.footL, footR: S.footR };
+    S.handL = { ...pose.handL };
+    S.handR = { ...pose.handR };
+    S.footL = { ...pose.footL };
+    S.footR = { ...pose.footR };
+    const j = solve();
+    S.handL = bak.handL; S.handR = bak.handR;
+    S.footL = bak.footL; S.footR = bak.footR;
+    return j;
+  }
+
+  function lerpPose(a, b, k) {
+    const L = (p, q) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k });
+    return {
+      handL: L(a.handL, b.handL), handR: L(a.handR, b.handR),
+      footL: L(a.footL, b.footL), footR: L(a.footR, b.footR),
+    };
+  }
+
+  /* ---------- 绘制基础件 ---------- */
+  function limb(ax, ay, bx, by, w, color) {
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(38,10,2,.78)";
+    ctx.lineWidth = w + 3.5;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+  }
+
+  function joint(x, y, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* ---------- 画幕布与灯光 ---------- */
+  function drawStage() {
+    const g = ctx.createRadialGradient(500, 290, 30, 500, 300, 660);
+    g.addColorStop(0, "#f7dfb2");
+    g.addColorStop(0.35, "#eac084");
+    g.addColorStop(0.7, "#c9924f");
+    g.addColorStop(1, "#6d4520");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    for (let x = 0; x < W; x += 7) {
+      const a = 0.018 + 0.028 * Math.pow(Math.sin(x * 0.09), 2);
+      ctx.fillStyle = `rgba(96,56,18,${a})`;
+      ctx.fillRect(x, 0, 3, H);
+    }
+
+    const v = ctx.createRadialGradient(500, 300, 240, 500, 300, 780);
+    v.addColorStop(0, "rgba(40,18,4,0)");
+    v.addColorStop(1, "rgba(30,12,2,.72)");
+    ctx.fillStyle = v;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.globalAlpha = 0.05;
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? "#fff" : "#000";
+      ctx.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ================= 影人造型：戏曲武松 =================
+     皮影不是纯剪影，是上色的。按你给的扮相来：
+     黑罗帽 + 红绒球 + 青袍金缘子 + 绿腰巾 + 红彩裤 + 云头靴，手里一根哨棒。 */
+  const ppHX = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+
+  function ppTint(hex, to, k, a) {
+    const c = ppHX(hex);
+    const r = Math.round(c[0] + (to[0] - c[0]) * k);
+    const g = Math.round(c[1] + (to[1] - c[1]) * k);
+    const b = Math.round(c[2] + (to[2] - c[2]) * k);
+    return "rgba(" + r + "," + g + "," + b + "," + (a === undefined ? 1 : a) + ")";
+  }
+
+  function ppPal(ghost, demo) {
+    const to = ghost ? [26, 9, 3] : demo ? [96, 46, 20] : [0, 0, 0];
+    const k = ghost ? 0.92 : demo ? 0.55 : 0;
+    const A = ghost ? 0.34 : demo ? 0.62 : 1;
+    const P = (hex, a) => ppTint(hex, to, k, (a === undefined ? 1 : a) * A);
+    return {
+      robe: P("#242c46"), robeLo: P("#171d30"), robeHi: P("#37456a"),
+      gold: P("#d5a343"), goldLt: P("#f6d992"),
+      red: P("#bd3c43"), redLo: P("#8d232b"), redLt: P("#db5c63"),
+      green: P("#5f9049"), greenLt: P("#8dbe6b"),
+      skin: P("#f9dcbb"), skinLo: P("#e0b28c"),
+      hair: P("#1a1924"), hairHi: P("#3d3a55"),
+      cream: P("#f8f1e2"), ink: P("#170c05"),
+      wood: P("#ad7f49"), woodLo: P("#6d4820"),
+    };
+  }
+
+  /* ---------- 画零件的小工具 ---------- */
+  function pEll(cx, cy, rx, ry, rot, fill, stroke, lw) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, rot || 0, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2.2; ctx.stroke(); }
+  }
+
+  // 一端粗一端细的肢体（带圆头），用来画胳膊腿
+  function pSeg(ax, ay, bx, by, w1, w2, fill) {
+    const dx = bx - ax, dy = by - ay;
+    const L = Math.hypot(dx, dy) || 1;
+    const px = -dy / L, py = dx / L;
+    ctx.beginPath();
+    ctx.moveTo(ax + px * w1 / 2, ay + py * w1 / 2);
+    ctx.lineTo(bx + px * w2 / 2, by + py * w2 / 2);
+    ctx.lineTo(bx - px * w2 / 2, by - py * w2 / 2);
+    ctx.lineTo(ax - px * w1 / 2, ay - py * w1 / 2);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(ax, ay, w1 / 2, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx, by, w2 / 2, 0, 6.2832); ctx.fill();
+  }
+
+  function pLimb(ax, ay, bx, by, w1, w2, fill, ink) {
+    pSeg(ax, ay, bx, by, w1 + 5, w2 + 5, ink);
+    pSeg(ax, ay, bx, by, w1, w2, fill);
+  }
+
+  // 一条由多段接起来的肢体：先整体描边、再整体填色，
+  // 这样肘、膝的接缝处不会露出一圈黑线。
+  function pChain(pts, ws, fill, ink) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      pSeg(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, ws[i] + 5, ws[i + 1] + 5, ink);
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+      pSeg(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, ws[i], ws[i + 1], fill);
+    }
+  }
+
+  function pStroke(pts, w, color) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+
+  /* ---------- 腿：红彩裤 + 云头靴 ---------- */
+  function ppLeg(l, P, far) {
+    const trouser = far ? P.redLo : P.red;
+    const dx = l.hx - l.ex, dy = l.hy - l.ey;
+    const L = Math.hypot(dx, dy) || 1;
+    const ux = dx / L, uy = dy / L;
+    const ank = { x: l.hx - ux * 24, y: l.hy - uy * 24 };
+
+    pChain([{ x: l.sx, y: l.sy }, { x: l.ex, y: l.ey }, { x: ank.x, y: ank.y }],
+           [30, 24, 19], trouser, P.ink);                       // 大腿 + 小腿
+
+    if (!far) {
+      ctx.save();
+      ctx.globalAlpha *= 0.45;
+      pStroke([{ x: l.ex + 5, y: l.ey + 6 }, { x: ank.x + 2, y: ank.y - 2 }], 2, P.cream);
+      ctx.restore();
+    }
+
+    pChain([{ x: ank.x, y: ank.y }, { x: l.hx, y: l.hy }, { x: l.hx + 10, y: l.hy + 3 }],
+           [20, 18, 13], far ? P.robeLo : P.robe, P.ink);        // 靴
+    pEll(ank.x + ux * 5, ank.y + uy * 5, 11, 4.4, Math.atan2(uy, ux), P.gold, null); // 靴口金边
+
+    const fx = l.hx + 10, fy = l.hy + 3;                         // 云头靴尖
+    pEll(fx + 2, fy - 1.5, 7, 3.6, -0.1, P.gold, null);
+
+    pEll(fx + 11, fy + 3, 4.2, 4.2, 0, P.cream, P.ink, 1.4);     // 靴尖绒球
+  }
+
+  /* ---------- 手臂：青袍宽袖 + 手 ---------- */
+  function ppArm(a, P, sleeve) {
+    const dx = a.hx - a.ex, dy = a.hy - a.ey;
+    const L = Math.hypot(dx, dy) || 1;
+    const ux = dx / L, uy = dy / L;
+    const wr = { x: a.hx - ux * 15, y: a.hy - uy * 15 };
+
+    pChain([{ x: a.sx, y: a.sy }, { x: a.ex, y: a.ey }, { x: wr.x, y: wr.y },
+            { x: a.hx - ux * 4, y: a.hy - uy * 4 }],
+           [8, 20, 17, 21], sleeve, P.ink);
+
+    // 袖口金缘子
+    const cxp = wr.x + ux * 12, cyp = wr.y + uy * 12;
+    pStroke([{ x: cxp - uy * 10, y: cyp + ux * 10 }, { x: cxp + uy * 10, y: cyp - ux * 10 }], 2.6, P.gold);
+
+    pEll(a.hx, a.hy, 7.6, 7.2, 0, P.skin, P.ink, 1.8);   // 手
+  }
+
+  /* ---------- 头面 ---------- */
+  function ppHead(hx, hy, P) {
+    ctx.save();
+    ctx.translate(hx, hy);
+    // 本地坐标：+x 朝前（脸朝的方向），-y 朝头顶
+    ctx.rotate(S.headAng + Math.PI / 2);
+    ctx.scale(1.16, 1.16);
+
+    /* 后发：整块垫在后面，撑出脑后的轮廓 */
+    ctx.beginPath();
+    ctx.moveTo(-4, -26);
+    ctx.bezierCurveTo(-20, -26, -27, -10, -24, 6);
+    ctx.bezierCurveTo(-22, 18, -14, 24, -6, 23);
+    ctx.lineTo(0, -26);
+    ctx.closePath();
+    ctx.fillStyle = P.hair;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    /* 侧脸：额头 → 眉骨 → 鼻 → 唇 → 下巴 → 腮 */
+    ctx.beginPath();
+    ctx.moveTo(1, -25);
+    ctx.bezierCurveTo(11, -25, 17, -20, 19, -15);   // 额
+    ctx.lineTo(16.5, -11);                           // 眉骨下凹
+    ctx.bezierCurveTo(19, -9, 24, -5, 25.5, -1.5);   // 鼻梁到鼻尖
+    ctx.bezierCurveTo(24, 1.5, 21, 2.5, 19.5, 3);    // 鼻底
+    ctx.bezierCurveTo(22, 5, 22, 7, 19.5, 8);        // 上唇
+    ctx.bezierCurveTo(22, 10, 22, 12.5, 18.5, 14);   // 下唇
+    ctx.bezierCurveTo(19, 19, 14, 23, 7, 23.5);      // 下巴
+    ctx.bezierCurveTo(1, 23.8, -5, 21, -9, 15);      // 腮
+    ctx.bezierCurveTo(-13, 8, -13, -6, -8, -17);     // 耳后
+    ctx.bezierCurveTo(-6, -22, -3, -25, 1, -25);
+    ctx.closePath();
+    ctx.fillStyle = P.skin;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 2.3;
+    ctx.stroke();
+
+    /* 鬓角：从帽檐压到腮，把脸收窄 */
+    ctx.beginPath();
+    ctx.moveTo(-8, -18);
+    ctx.bezierCurveTo(-4, -14, -3, -4, -6, 6);
+    ctx.bezierCurveTo(-8, 12, -9, 15, -9, 15);
+    ctx.bezierCurveTo(-13, 8, -13, -6, -8, -18);
+    ctx.closePath();
+    ctx.fillStyle = P.hair;
+    ctx.fill();
+
+    /* 眉：一道粗弓 */
+    ctx.beginPath();
+    ctx.moveTo(3, -15.5);
+    ctx.quadraticCurveTo(11, -20, 19.5, -15);
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 3.8;
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    /* 眼：细长一条，只留一点白 */
+    ctx.beginPath();
+    ctx.moveTo(6.5, -9);
+    ctx.quadraticCurveTo(12.5, -13.5, 18.5, -9.6);
+    ctx.quadraticCurveTo(12.5, -5.4, 6.5, -9);
+    ctx.closePath();
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(13.6, -9.6, 2.5, 2.9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = P.ink;
+    ctx.fill();
+
+    /* 嘴：一条压着的红线 */
+    ctx.beginPath();
+    ctx.moveTo(9, 9.6);
+    ctx.quadraticCurveTo(14.5, 10.6, 18.6, 8.2);
+    ctx.strokeStyle = P.redLo;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    /* 颔下短须：武松是条汉子，得有点胡子 */
+    ctx.beginPath();
+    ctx.moveTo(2, 20.5);
+    ctx.quadraticCurveTo(9, 26, 16.5, 17);
+    ctx.quadraticCurveTo(13, 22, 8, 23);
+    ctx.quadraticCurveTo(4, 23.2, 2, 20.5);
+    ctx.closePath();
+    ctx.fillStyle = P.hair;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    /* 罗帽：罩住额顶，压一道金箍 */
+    ctx.beginPath();
+    ctx.moveTo(-18, -8);
+    ctx.bezierCurveTo(-20, -24, -8, -34, 6, -31);
+    ctx.bezierCurveTo(14, -29, 18, -23, 18.5, -16);
+    ctx.bezierCurveTo(10, -20, -4, -20, -11, -9);
+    ctx.closePath();
+    ctx.fillStyle = P.hair;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-16.5, -12);
+    ctx.quadraticCurveTo(-2, -21, 17.5, -17.5);
+    ctx.strokeStyle = P.gold;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    /* 发髻与绒球 */
+    pEll(-12, -35, 9, 9, -0.2, P.hair, P.ink, 2);
+    pEll(-15, -38, 3.4, 2.8, 0, P.hairHi, null);
+    pEll(13, -26, 6.2, 6.2, 0, P.red, P.ink, 1.5);
+    pEll(13, -26, 2.4, 2.4, 0, P.cream, null);
+    pEll(-7, -44, 6.6, 6.6, 0, P.red, P.ink, 1.5);
+    pEll(-7, -44, 2.5, 2.5, 0, P.cream, null);
+
+    /* 金簪 */
+    pStroke([{ x: -19, y: -30 }, { x: 1, y: -33 }], 2, P.gold);
+
+    /* 后垂穗 */
+    ctx.beginPath();
+    ctx.moveTo(-20, -6);
+    ctx.quadraticCurveTo(-29, 8, -26, 21);
+    ctx.strokeStyle = P.red;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    pEll(-26, 23, 2.8, 4, 0, P.red, null);
+
+    ctx.restore();
+  }
+
+  /* ---------- 画影人 ---------- */
+  function drawPuppet(J, ghost, alpha, demo) {
+    const P = ppPal(ghost, demo);
+    if (alpha !== undefined) ctx.globalAlpha = alpha;
+
+    const { hip, neck, head, armL, armR, legL, legR } = J;
+    const perp = S.torsoAng + Math.PI / 2;
+    const px = Math.cos(perp), py = Math.sin(perp);            // 身体正面（朝 +x）
+    const tx = Math.cos(S.torsoAng), ty = Math.sin(S.torsoAng); // 髋 → 颈（朝上）
+
+    /* 远侧手脚先压在身下 */
+    ppArm(armR, P, P.robeLo);
+    ppLeg(legR, P, true);
+    ppLeg(legL, P, false);
+
+    /* 袍身 */
+    const shW = 21, waW = 25;
+    const sL = { x: neck.x + px * shW, y: neck.y + py * shW };
+    const sR = { x: neck.x - px * shW, y: neck.y - py * shW };
+    const wL = { x: hip.x + px * waW, y: hip.y + py * waW };
+    const wR = { x: hip.x - px * waW, y: hip.y - py * waW };
+    const mL = { x: (neck.x + hip.x) / 2 + px * (shW + 9), y: (neck.y + hip.y) / 2 + py * (shW + 9) };
+    const mR = { x: (neck.x + hip.x) / 2 - px * (shW + 9), y: (neck.y + hip.y) / 2 - py * (shW + 9) };
+
+    ctx.beginPath();
+    ctx.moveTo(sL.x, sL.y);
+    ctx.quadraticCurveTo(mL.x, mL.y, wL.x, wL.y);
+    ctx.lineTo(wR.x, wR.y);
+    ctx.quadraticCurveTo(mR.x, mR.y, sR.x, sR.y);
+    ctx.quadraticCurveTo(neck.x - tx * 5, neck.y - ty * 5, sL.x, sL.y);
+    ctx.closePath();
+    ctx.fillStyle = P.robe;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    /* 战裙：短一点、收一点，露出红彩裤 */
+    const hw = 50, hl = 52;
+    const bL = { x: hip.x + px * hw - tx * hl, y: hip.y + py * hw - ty * hl };
+    const bR = { x: hip.x - px * hw - tx * hl, y: hip.y - py * hw - ty * hl };
+    const kL = { x: hip.x + px * 38 - tx * 14, y: hip.y + py * 38 - ty * 14 };
+    const kR = { x: hip.x - px * 38 - tx * 14, y: hip.y - py * 38 - ty * 14 };
+
+    ctx.beginPath();
+    ctx.moveTo(wL.x, wL.y);
+    ctx.quadraticCurveTo(kL.x, kL.y, bL.x, bL.y);
+    ctx.quadraticCurveTo(hip.x - tx * 46, hip.y - ty * 46, bR.x, bR.y);
+    ctx.quadraticCurveTo(kR.x, kR.y, wR.x, wR.y);
+    ctx.closePath();
+    ctx.fillStyle = P.robeLo;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // 摆边金缘子
+    ctx.beginPath();
+    ctx.moveTo(bL.x, bL.y);
+    ctx.quadraticCurveTo(hip.x - tx * 46, hip.y - ty * 46, bR.x, bR.y);
+    ctx.strokeStyle = P.gold;
+    ctx.lineWidth = 3.4;
+    ctx.stroke();
+
+    // 裙褶
+    ctx.save();
+    ctx.globalAlpha *= 0.5;
+    pStroke([{ x: hip.x + px * 14 - tx * 6, y: hip.y + py * 14 - ty * 6 },
+             { x: hip.x + px * 20 - tx * 44, y: hip.y + py * 20 - ty * 44 }], 1.8, P.robeHi);
+    ctx.restore();
+
+    /* 斜襟：从后肩斜到前腰，一排盘扣 */
+    ctx.beginPath();
+    ctx.moveTo(sR.x + px * 3 - tx * 9, sR.y + py * 3 - ty * 9);
+    ctx.quadraticCurveTo(
+      (sR.x + wL.x) / 2 - tx * 10, (sR.y + wL.y) / 2 - ty * 10,
+      wL.x, wL.y
+    );
+    ctx.strokeStyle = P.redLo;
+    ctx.lineWidth = 13;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.strokeStyle = P.gold;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    for (let i = 1; i <= 4; i++) {
+      const k = i / 5;
+      const cx = sR.x + (wL.x - sR.x) * k - tx * 10 * Math.sin(Math.PI * k) * 0.4;
+      const cy = sR.y + (wL.y - sR.y) * k - ty * 10 * Math.sin(Math.PI * k) * 0.4;
+      pEll(cx, cy, 2.6, 2.6, 0, P.goldLt, P.ink, 0.9);
+    }
+
+    /* 领口 */
+    // 立领：围着脖子的一圈，把脖根和袍身的接缝盖住
+    const nb = { x: neck.x + tx * 5, y: neck.y + ty * 5 };
+    ctx.beginPath();
+    ctx.ellipse(nb.x, nb.y, 16, 13, S.torsoAng + Math.PI / 2, 0, Math.PI * 2);
+    ctx.fillStyle = P.cream;
+    ctx.fill();
+    ctx.strokeStyle = P.gold;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    /* 绿腰巾 */
+    const g1 = { x: hip.x + px * 28, y: hip.y + py * 28 };
+    const g2 = { x: hip.x - px * 28, y: hip.y - py * 28 };
+    pStroke([g1, g2], 15, P.ink);
+    pStroke([g1, g2], 11, P.green);
+
+    const knot = { x: hip.x + px * 20 + tx * 2, y: hip.y + py * 20 + ty * 2 };
+    pEll(knot.x, knot.y, 9, 8, 0, P.greenLt, P.ink, 2);
+
+    const sw = Math.sin(S.t * 0.0016) * 4;
+    ctx.beginPath();
+    ctx.moveTo(knot.x, knot.y + 4);
+    ctx.quadraticCurveTo(knot.x + 6 + sw, knot.y + 22, knot.x + 2 + sw, knot.y + 40);
+    ctx.strokeStyle = P.green;
+    ctx.lineWidth = 7.5;
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(knot.x - 4, knot.y + 4);
+    ctx.quadraticCurveTo(knot.x - 11 - sw, knot.y + 20, knot.x - 15 - sw, knot.y + 34);
+    ctx.strokeStyle = P.greenLt;
+    ctx.lineWidth = 5.5;
+    ctx.stroke();
+
+    /* 脖子 + 头 */
+    pLimb(neck.x, neck.y - 2, head.x, head.y + 14, 20, 18, P.skinLo, P.ink);
+    ppHead(head.x, head.y + 7, P);
+
+    /* 近侧手臂 */
+    ppArm(armL, P, P.robe);
+
+    /* 哨棒：绕握着的手转，角度由 rodAng 给。0 是竖着，正数棒尖往前倒。
+       以前永远竖着，所以"举棒""劈棒"画出来都是站着举根杆子。 */
+    const h = { x: S.handR.x, y: S.handR.y };
+    const ra = S.rodAng || 0, sr = Math.sin(ra), cr = Math.cos(ra);
+    const a0 = { x: h.x + sr * -126 - 12 * cr, y: h.y + cr * -126 + 12 * sr };
+    const a1 = { x: h.x + sr * 92 + 8 * cr, y: h.y + cr * 92 - 8 * sr };
+
+    pLimb(a0.x, a0.y, a1.x, a1.y, 11, 9, P.wood, P.ink);
+    ctx.save();
+    ctx.globalAlpha *= 0.5;
+    for (let i = -1; i <= 1; i++) {
+      pStroke([{ x: a0.x + i * 3, y: a0.y }, { x: a1.x + i * 3, y: a1.y }], 1.2, P.woodLo);
+    }
+    ctx.restore();
+    pEll(h.x, h.y, 9, 8.5, 0, P.skin, P.ink, 2);   // 握着的手再压一遍
+
+    if (alpha !== undefined) ctx.globalAlpha = 1;
+  }
+
+  /* ---------- 目标环 + 抓取点 ---------- */
+  function drawTargets(pose) {
+    PTS.forEach((k) => {
+      const T = pose[k];
+      const p = S[k];
+      const d = Math.hypot(p.x - T.x, p.y - T.y);
+      const near = d < TOL;
+
+      ctx.save();
+      ctx.setLineDash([5, 7]);
+      ctx.lineWidth = near ? 2.2 : 1.4;
+      ctx.strokeStyle = near ? "rgba(110,170,95,.95)" : "rgba(120,50,20,.42)";
+      ctx.beginPath();
+      ctx.arc(T.x, T.y, TOL * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      if (near) {
+        ctx.beginPath();
+        ctx.arc(T.x, T.y, TOL * 0.72, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(110,170,95,.14)";
+        ctx.fill();
+      }
+
+      ctx.fillStyle = near ? "rgba(66,104,56,.92)" : "rgba(110,50,20,.5)";
+      ctx.font = "12px " + FONT();
+      ctx.textAlign = "center";
+      ctx.fillText(near ? "✓" : LABEL[k], T.x, T.y - TOL * 0.72 - 8);
+    });
+  }
+
+  function drawGrips() {
+    PTS.forEach((k) => {
+      const p = S[k];
+      const active = S.drag === k;
+      const r = active ? 12 : 8.5;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r + 6, 0, Math.PI * 2);
+      ctx.fillStyle = active ? "rgba(255,236,190,.35)" : "rgba(255,236,190,.16)";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = active ? "#ffe9bd" : "rgba(255,232,190,.82)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(90,40,12,.85)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    });
+  }
+
+  /* ---------- 幕次标签 ---------- */
+  function drawActBadge() {
+    const names = ["一 · 学", "二 · 演", "三 · 成"];
+    const txt = names[G.act];
+    ctx.save();
+    ctx.font = "600 14px " + FONT();
+    const w = ctx.measureText(txt).width + 30;
+
+    const bx = W - 34 - w, by = H - 30 - 32;
+    ctx.fillStyle = "rgba(48,18,6,.66)";
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(bx, by, w, 32, 16) : ctx.rect(bx, by, w, 32);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(246,214,160,.95)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(txt, bx + w / 2, by + 17);
+    ctx.restore();
+  }
+
+  /* ================= 二幕：打虎 =================
+     老虎按戏路一扑一扑地来，看提示按键躲开；
+     它扑空趴下喘气时，一棒劈下去。 */
+  const FIGHT = {
+    on: false,
+    phase: "idle",      // warn | strike | rest | done
+    t: 0,
+    idx: 0,
+    decided: false,
+    ok: 0,
+    bad: 0,
+    shake: 0,
+    flash: 0,
+    tigerX: 1.08,
+    tigerPose: "crouch",
+    offsetX: 0,
+  };
+
+  const MOVES = [
+    { key: "ArrowRight", label: "→", warn: "虎自左边扑来", todo: "往右闪", pose: "back" },
+    { key: "ArrowLeft",  label: "←", warn: "虎自右边绕来", todo: "往左闪", pose: "back" },
+    { key: "ArrowDown",  label: "↓", warn: "虎从头顶压下来", todo: "沉身避开", pose: "crouch" },
+    { key: "ArrowUp",    label: "↑", warn: "虎尾贴地扫来", todo: "提腿跨过", pose: "step" },
+    { key: "ArrowRight", label: "→", warn: "虎又扑上来",   todo: "往右闪", pose: "back" },
+    { key: "Space",      label: "空格", warn: "虎伏在地上喘气", todo: "一棒劈下", pose: "chop" },
+  ];
+
+  const MOVE_POSE = {
+    ArrowRight: "back", ArrowLeft: "back", ArrowUp: "step",
+    ArrowDown: "crouch", "Shift+ArrowDown": "crouch", Space: "chop",
+  };
+
+  const WARN_T = 1.55, STRIKE_T = 0.62, REST_T = 0.52;
+
+  function pressedKey() {
+    if (KEYS.Shift && KEYS.ArrowDown) return "Shift+ArrowDown";
+    if (KEYS[" "] || KEYS.Spacebar || KEYS.Enter) return "Space";
+    if (KEYS.ArrowUp) return "ArrowUp";
+    if (KEYS.ArrowDown) return "ArrowDown";
+    if (KEYS.ArrowLeft) return "ArrowLeft";
+    if (KEYS.ArrowRight) return "ArrowRight";
+    return null;
+  }
+
+  function startFight() {
+    FIGHT.on = true;
+    FIGHT.phase = "warn";
+    FIGHT.t = 0;
+    FIGHT.idx = 0;
+    FIGHT.decided = false;
+    FIGHT.ok = 0;
+    FIGHT.bad = 0;
+    FIGHT.shake = 0;
+    FIGHT.flash = 0;
+    FIGHT.tigerX = 0.80;
+    FIGHT.tigerPose = "crouch";
+    FIGHT.offsetX = 0;
+
+    G.act = 1;
+    G.actAt = performance.now();
+    hint.textContent = "虎要来了 —— 看提示按键躲";
+    syncActBar();
+    ShiYi.AudioKit.drum(74, 0.5, 0.42);
+  }
+
+  function nextMove() {
+    FIGHT.idx++;
+    if (FIGHT.idx >= MOVES.length) { endFight(); return; }
+    FIGHT.phase = "warn";
+    FIGHT.t = 0;
+    FIGHT.decided = false;
+    FIGHT.tigerPose = "crouch";
+    ShiYi.AudioKit.drum(66, 0.26, 0.3);
+  }
+
+  function endFight() {
+    FIGHT.on = false;
+    FIGHT.phase = "done";
+    FIGHT.tigerPose = "down";
+    FIGHT.tigerX = 0.80;
+
+    G.act = 2;
+    G.actAt = performance.now();
+    G.replaying = false;
+    G.replayDone = true;
+    G.finalAt = performance.now();
+
+    spawnMotes();
+    ShiYi.AudioKit.gong(2.4, 0.36);
+    ShiYi.markDone("puppet");
+    hint.textContent = "虎已伏地 —— 这一出，是你演的";
+    document.getElementById("btnWatch").hidden = false;
+    mountVideo();
+    syncActBar();
+
+    setTimeout(() => {
+      ShiYi.showDoneToast(
+        { name: "皮影戏", learned: "躲开 " + FIGHT.ok + " 扑，一棒打倒老虎" },
+        ShiYi.ITEMS[1]
+      );
+    }, 1600);
+  }
+
+  function fightStep(dt) {
+    if (!FIGHT.on) return;
+
+    FIGHT.t += dt;
+    FIGHT.shake = Math.max(0, FIGHT.shake - dt * 2.6);
+    FIGHT.flash = Math.max(0, FIGHT.flash - dt * 2.2);
+
+    const mv = MOVES[FIGHT.idx];
+
+    if (FIGHT.phase === "warn") {
+      FIGHT.tigerX += (0.80 - FIGHT.tigerX) * Math.min(1, dt * 7);
+      FIGHT.offsetX += (0 - FIGHT.offsetX) * Math.min(1, dt * 6);
+      if (FIGHT.t >= WARN_T) {
+        FIGHT.phase = "strike";
+        FIGHT.t = 0;
+        ShiYi.AudioKit.noise(0.35, 0.22);
+      }
+      return;
+    }
+
+    if (FIGHT.phase === "strike") {
+      FIGHT.tigerPose = "pounce";
+      const target = FIGHT.decided ? 0.745 : 0.70;
+      FIGHT.tigerX += (target - FIGHT.tigerX) * Math.min(1, dt * (FIGHT.decided ? 5.5 : 13));
+
+      const camHit = CAM.on && CAM.ready && MOTION.whole.test(CAM);
+      if (!FIGHT.decided && (pressedKey() === mv.key || camHit)) {
+        FIGHT.decided = true;
+        FIGHT.ok++;
+        FIGHT.shake = 0.35;
+        FIGHT.offsetX = (mv.key === "ArrowRight" ? 62 : mv.key === "ArrowLeft" ? -62 : 0);
+        ShiYi.AudioKit.gong(0.55, 0.16);
+        hint.textContent = "躲开了";
+      }
+
+      if (FIGHT.t >= STRIKE_T) {
+        if (!FIGHT.decided) {
+          FIGHT.bad++;
+          FIGHT.offsetX = (mv.key === "ArrowRight" ? -34 : mv.key === "ArrowLeft" ? 34 : 0);
+          FIGHT.shake = 1;
+          FIGHT.flash = 1;
+          ShiYi.AudioKit.drum(58, 0.55, 0.6);
+          hint.textContent = "被撞了一下 —— 站稳，下一扑要来了";
+        }
+        FIGHT.phase = "rest";
+        FIGHT.t = 0;
+      }
+      return;
+    }
+
+    if (FIGHT.phase === "rest") {
+      FIGHT.offsetX += (0 - FIGHT.offsetX) * Math.min(1, dt * 5);
+      if (FIGHT.t >= REST_T) nextMove();
+    }
+  }
+
+  /* ---------- 老虎：皮影剪法，整只 ----------
+     鬐甲高、腰身收、后腿有折角；沿脊背走火焰状的虎纹，卷尾，白爪，张口露牙。 */
+  // 一根虎纹：根部宽、梢部收成尖，带一点弯
+  function tgStripe(x, y, len, wid, ang, color, bend) {
+    const b = bend === undefined ? 0.22 : bend;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0, -wid / 2);
+    ctx.quadraticCurveTo(len * 0.55, -wid * 0.42 - len * b * 0.3, len, -len * b);
+    ctx.quadraticCurveTo(len * 0.5, wid * 0.42, 0, wid / 2);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 一条腿：可两段也可三段；末端画掌和爪
+  function tgLeg(pts, P, ws) {
+    pChain(pts, ws, P.body, P.ink);
+    const paw = pts[pts.length - 1];
+    pEll(paw.x - 2, paw.y + 1, 14, 8.5, -0.05, P.body, P.ink, 2.2);
+
+    ctx.save();
+    ctx.fillStyle = P.claw;
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 1;
+    for (let i = -1; i <= 1; i++) {
+      const by = paw.y + 1 + i * 5;
+      ctx.beginPath();
+      ctx.moveTo(paw.x - 9, by - 2.6);
+      ctx.lineTo(paw.x - 21, by + 1);
+      ctx.lineTo(paw.x - 9, by + 2.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawTiger(now) {
+    const pose = FIGHT.tigerPose;            // crouch | pounce | down
+    const isDown = pose === "down";
+    const isPounce = pose === "pounce";
+
+    // 只在挨打的那一两帧抖，频率低、幅度小。之前 7Hz 永动，看着像抽搐。
+    const jitter = FIGHT.shake > 0 ? Math.sin(now / 46) * FIGHT.shake * 4.2 : 0;
+    const px = FIGHT.tigerX * W + jitter;
+    const py = 566;
+
+    // 牛皮色：不是动物园里的橘猫，是灯下透光的一张皮子
+    const P = {
+      body: "rgb(158,92,42)",
+      bodyDk: "rgb(120,64,26)",
+      belly: "rgb(226,196,146)",
+      stripe: "rgb(28,10,2)",
+      claw: "rgb(238,226,200)",
+      mouth: "rgb(122,26,16)",
+      ink: "rgb(18,6,1)",
+    };
+
+    ctx.save();
+    ctx.translate(px, py);
+    const sc = (isDown ? 0.96 : 1) * 0.88;
+    ctx.scale(sc, sc);
+    if (isDown) { ctx.translate(-24, 0); ctx.globalAlpha = 0.92; }
+    if (isPounce) ctx.rotate(-0.05);
+
+    /* 各姿势的腿 */
+    let front, back;
+    if (isPounce) {
+      /* 扑击是腾空的：前爪往前探出去，后腿往后蹬直，四只爪子都不着地 */
+      front = [[{ x: -84, y: -186 }, { x: -120, y: -162 }, { x: -158, y: -134 }, { x: -184, y: -122 }],
+               [{ x: -64, y: -190 }, { x: -100, y: -170 }, { x: -136, y: -146 }, { x: -160, y: -136 }]];
+      back = [[{ x: 106, y: -166 }, { x: 144, y: -150 }, { x: 176, y: -134 }, { x: 198, y: -126 }],
+              [{ x: 116, y: -160 }, { x: 152, y: -142 }, { x: 182, y: -124 }, { x: 204, y: -114 }]];
+    } else if (isDown) {
+      front = [[{ x: -80, y: -160 }, { x: -96, y: -100 }, { x: -112, y: -34 }, { x: -120, y: -2 }],
+               [{ x: -60, y: -164 }, { x: -76, y: -104 }, { x: -86, y: -36 }, { x: -92, y: -2 }]];
+      back = [[{ x: 106, y: -142 }, { x: 130, y: -96 }, { x: 116, y: -32 }, { x: 108, y: 0 }],
+              [{ x: 116, y: -140 }, { x: 140, y: -92 }, { x: 124, y: -28 }, { x: 116, y: 2 }]];
+    } else {
+      front = [[{ x: -80, y: -180 }, { x: -88, y: -116 }, { x: -100, y: -26 }, { x: -104, y: -2 }],
+               [{ x: -62, y: -184 }, { x: -70, y: -120 }, { x: -80, y: -26 }, { x: -82, y: -2 }]];
+      back = [[{ x: 110, y: -160 }, { x: 132, y: -112 }, { x: 108, y: -50 }, { x: 96, y: -2 }],
+              [{ x: 120, y: -158 }, { x: 142, y: -108 }, { x: 118, y: -48 }, { x: 108, y: 0 }]];
+    }
+
+    /* 远侧腿（暗一档） */
+    const farP = { ...P, body: P.bodyDk };
+    tgLeg(back[1], farP, [10, 44, 28, 17]);
+    tgLeg(front[1], farP, [8, 34, 24, 16]);
+
+    /* 尾巴 */
+    const wag = isDown ? 0 : Math.sin(now / 520) * 4.5;
+    const tp = isDown
+      ? [[112, -158], [168, -132], [200, -94], [186, -60]]
+      : [[112, -158], [156, -196 + wag], [184, -228 + wag], [206, -246 + wag], [222, -222 + wag], [212, -202 + wag]];
+
+    ctx.beginPath();
+    ctx.moveTo(tp[0][0], tp[0][1]);
+    for (let i = 1; i < tp.length; i++) {
+      const p0 = tp[i - 1], p1 = tp[i];
+      ctx.quadraticCurveTo((p0[0] + p1[0]) / 2 + 6, (p0[1] + p1[1]) / 2 - 8, p1[0], p1[1]);
+    }
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 19;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.strokeStyle = P.body;
+    ctx.lineWidth = 13;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.strokeStyle = P.stripe;
+    ctx.lineWidth = 3.6;
+    for (let i = 1; i < tp.length - 1; i++) {
+      const p1 = tp[i];
+      ctx.beginPath();
+      ctx.moveTo(p1[0] - 5, p1[1] - 6);
+      ctx.lineTo(p1[0] + 6, p1[1] + 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    /* 身架 */
+    ctx.beginPath();
+    ctx.moveTo(-96, -206);                                    // 鬐甲
+    ctx.bezierCurveTo(-70, -216, -20, -210, 20, -202);        // 背
+    ctx.bezierCurveTo(60, -194, 92, -186, 108, -166);         // 臀
+    ctx.bezierCurveTo(124, -148, 130, -128, 126, -108);       // 后腿根
+    ctx.bezierCurveTo(122, -92, 104, -84, 88, -86);           // 后腹
+    ctx.bezierCurveTo(58, -88, 18, -96, -8, -100);            // 腹（收）
+    ctx.bezierCurveTo(-50, -106, -80, -120, -94, -146);       // 胸
+    ctx.bezierCurveTo(-103, -168, -101, -192, -96, -206);
+    ctx.closePath();
+    ctx.fillStyle = P.body;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    // 肩前肌肉
+    ctx.beginPath();
+    ctx.ellipse(-74, -168, 40, 44, 0.16, 0, Math.PI * 2);
+    ctx.fillStyle = P.body;
+    ctx.fill();
+
+    // 浅色肚皮（贴着腹线的一条，不是整块椭圆）
+    ctx.beginPath();
+    ctx.moveTo(-82, -128);
+    ctx.bezierCurveTo(-72, -100, -40, -92, -6, -95);
+    ctx.bezierCurveTo(30, -98, 64, -96, 88, -94);
+    ctx.bezierCurveTo(66, -84, 30, -82, -6, -85);
+    ctx.bezierCurveTo(-44, -88, -72, -100, -82, -128);
+    ctx.closePath();
+    ctx.fillStyle = P.belly;
+    ctx.fill();
+
+    // 臀上旋子
+    ctx.save();
+    ctx.strokeStyle = P.stripe;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(94, -150, 19, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(94, -150, 10, 0.5, Math.PI * 1.75); ctx.stroke();
+    ctx.restore();
+
+    /* 虎纹：细长、顺着背线 */
+    [
+      [-60, -200, 58, 13, 1.22],
+      [-22, -208, 60, 13, 1.42],
+      [18, -204, 56, 13, 1.58],
+      [56, -196, 48, 12, 1.78],
+      [86, -182, 36, 11, 1.98],
+      [-34, -174, 34, 10, 1.32],
+      [6, -176, 34, 10, 1.48],
+      [44, -172, 28, 9, 1.66],
+    ].forEach(([x, y, len, wid, ang]) => tgStripe(x, y, len, wid, ang, P.stripe, 0.14));
+
+    /* 近侧腿 */
+    tgLeg(back[0], P, [10, 46, 29, 18]);
+    tgLeg(front[0], P, [8, 36, 25, 17]);
+
+    /* 头 */
+    ctx.save();
+    ctx.translate(18, (isDown ? 30 : isPounce ? 4 : 14));
+    ctx.rotate(isDown ? 0.12 : isPounce ? 0.02 : 0.06);
+    ctx.scale(1.12, 1.12);
+
+    // 喉部补一块，把头颈埋进胸里
+    ctx.beginPath();
+    ctx.moveTo(-136, -168);
+    ctx.quadraticCurveTo(-100, -178, -86, -208);
+    ctx.quadraticCurveTo(-84, -166, -98, -142);
+    ctx.quadraticCurveTo(-124, -146, -136, -168);
+    ctx.closePath();
+    ctx.fillStyle = P.body;
+    ctx.fill();
+
+    // 鬃毛与耳先画，头形压在上面，接得才自然
+    for (let i = 0; i < 4; i++) {
+      const aa = 2.05 + i * 0.34;
+      tgStripe(-136 + Math.cos(aa) * 28, -188 + Math.sin(aa) * 30, 24, 15, aa + 0.12, P.belly, 0.08);
+    }
+
+    [[-142, -232, -0.45], [-170, -226, -0.9]].forEach(([ex, ey, er]) => {
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(er);
+      ctx.beginPath();
+      ctx.moveTo(-12, 8);
+      ctx.quadraticCurveTo(-15, -14, 1, -14);
+      ctx.quadraticCurveTo(12, -11, 11, 7);
+      ctx.closePath();
+      ctx.fillStyle = P.body;
+      ctx.fill();
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-6, 4);
+      ctx.quadraticCurveTo(-8, -8, 1, -8);
+      ctx.quadraticCurveTo(6, -5, 5, 3);
+      ctx.closePath();
+      ctx.fillStyle = P.mouth;
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // 头形
+    ctx.beginPath();
+    ctx.moveTo(-92, -226);
+    ctx.bezierCurveTo(-104, -246, -134, -250, -158, -240);
+    ctx.bezierCurveTo(-188, -232, -200, -208, -202, -188);
+    ctx.bezierCurveTo(-208, -172, -206, -158, -198, -154);
+    ctx.bezierCurveTo(-188, -150, -174, -154, -170, -164);
+    ctx.bezierCurveTo(-162, -148, -142, -150, -132, -162);
+    ctx.bezierCurveTo(-116, -186, -98, -206, -92, -226);
+    ctx.closePath();
+    ctx.fillStyle = P.body;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // 额头王字
+    ctx.strokeStyle = P.stripe;
+    ctx.lineWidth = 3.4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-180, -214); ctx.lineTo(-158, -216);
+    ctx.moveTo(-178, -206); ctx.lineTo(-159, -208);
+    ctx.moveTo(-180, -198); ctx.lineTo(-158, -200);
+    ctx.moveTo(-169, -218); ctx.lineTo(-169, -196);
+    ctx.stroke();
+
+    // 颊纹
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-158, -180); ctx.lineTo(-140, -174);
+    ctx.moveTo(-156, -171); ctx.lineTo(-139, -166);
+    ctx.stroke();
+
+    // 口鼻
+    pEll(-188, -176, 17, 13, -0.25, P.belly, null);
+    ctx.beginPath();
+    ctx.moveTo(-200, -184);
+    ctx.quadraticCurveTo(-190, -190, -182, -184);
+    ctx.quadraticCurveTo(-190, -175, -200, -184);
+    ctx.closePath();
+    ctx.fillStyle = P.ink;
+    ctx.fill();
+
+    // 眼
+    pEll(-174, -200, 8.5, 6.5, -0.12, P.claw, P.ink, 2);
+    pEll(-173, -200, 4, 4.6, 0, P.ink, null);
+    pEll(-174.5, -202, 1.5, 1.5, 0, P.claw, null);
+
+    // 血口
+    const gape = isPounce ? 1 : isDown ? 0.2 : 0.5;
+    ctx.beginPath();
+    ctx.moveTo(-196, -166);
+    ctx.quadraticCurveTo(-182, -162, -164, -166);
+    ctx.quadraticCurveTo(-182, -146 - 8 * gape, -200, -154 - 4 * gape);
+    ctx.closePath();
+    ctx.fillStyle = P.mouth;
+    ctx.fill();
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // 牙
+    ctx.fillStyle = P.claw;
+    [[-194, -164, 1], [-180, -165, 1], [-190, -152, -1], [-176, -153, -1]].forEach(([tx, ty, dir]) => {
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx + 8, ty + dir);
+      ctx.lineTo(tx + 3, ty + 9 * dir);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    // 须
+    ctx.strokeStyle = "rgba(250,242,226,.7)";
+    ctx.lineWidth = 1.7;
+    [-6, 1, 8].forEach((dy) => {
+      ctx.beginPath();
+      ctx.moveTo(-192, -174 + dy);
+      ctx.quadraticCurveTo(-214, -180 + dy * 1.3, -228, -176 + dy * 1.6);
+      ctx.stroke();
+    });
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /* ---------- 战斗提示条 ---------- */
+  function drawFightUI(now) {
+    const mv = MOVES[Math.min(FIGHT.idx, MOVES.length - 1)];
+    const bh = 86;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(40,14,4,.76)";
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(60, 16, W - 120, bh, 8) : ctx.rect(60, 16, W - 120, bh);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(232,200,106,.3)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 回合
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(232,200,106,.72)";
+    ctx.font = "12px " + FONT();
+    ctx.fillText("第 " + Math.min(FIGHT.idx + 1, MOVES.length) + " / " + MOVES.length + " 扑", 88, 40);
+
+    // 提示语 + 该怎么做
+    ctx.fillStyle = "rgba(246,225,185,.97)";
+    ctx.font = "600 21px " + FONT();
+    const wtxt = mv.warn + " —— " + mv.todo;
+    ctx.fillText(wtxt, 88, 72);
+
+    // 键帽
+    const kw = mv.label.length > 1 ? 96 : 62;
+    const kx = W - 88 - kw, ky = 36, kh = 46;
+    const pulse = 0.72 + 0.28 * Math.sin(now / 170);
+
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(kx, ky, kw, kh, 8) : ctx.rect(kx, ky, kw, kh);
+    ctx.fillStyle = "rgba(232,200,106," + (0.14 * pulse + 0.08) + ")";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(232,200,106," + (0.4 + 0.3 * pulse) + ")";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(255,238,200,.98)";
+    ctx.font = "600 19px " + FONT();
+    ctx.textAlign = "center";
+    ctx.fillText(mv.label, kx + kw / 2, ky + kh / 2 + 1);
+
+    // 战况：躲开几次
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(150,200,150,.85)";
+    ctx.font = "12px " + FONT();
+    ctx.fillText("躲开 " + FIGHT.ok, 240, 40);
+    ctx.fillStyle = "rgba(210,120,90,.85)";
+    ctx.fillText("被撞 " + FIGHT.bad, 320, 40);
+
+    // 被打中时全屏红闪
+    if (FIGHT.flash > 0.01) {
+      ctx.fillStyle = "rgba(190,40,20," + FIGHT.flash * 0.26 + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+  }
+
+  /* ---------- 谢幕：灯暗、金字、朱印 ---------- */
+  const SERIF = '"Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif';
+  let MOTES = [];
+
+  function spawnMotes() {
+    MOTES = Array.from({ length: 34 }, () => ({
+      x: 60 + Math.random() * 880,
+      y: 240 + Math.random() * 360,
+      r: 0.9 + Math.random() * 2.2,
+      sp: 10 + Math.random() * 26,
+      ph: Math.random() * 6.283,
+    }));
+  }
+
+  function drawCurtain(now) {
+    const t = Math.max(0, (now - G.finalAt) / 1000);
+
+    ctx.save();
+
+    // 场灯渐暗
+    ctx.fillStyle = "rgba(9,5,3," + Math.min(t / 1.2, 1) * 0.58 + ")";
+    ctx.fillRect(0, 0, W, H);
+
+    // 金屑上浮
+    MOTES.forEach((m) => {
+      const y = m.y - t * m.sp;
+      const a = Math.min(1, Math.max(0, (y - 150) / 220)) * 0.5;
+      if (a <= 0.01) return;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "rgba(240,212,145,1)";
+      ctx.beginPath();
+      ctx.arc(m.x + Math.sin(t * 0.9 + m.ph) * 9, y, m.r, 0, 6.283);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // 竖排剧名，一字一字落
+    const chars = "武松打虎";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    chars.split("").forEach((c, i) => {
+      const a = Math.min(1, Math.max(0, (t - 0.3 - i * 0.22) / 0.6));
+      if (a <= 0) return;
+      ctx.globalAlpha = a;
+      ctx.font = "600 54px " + SERIF;
+      ctx.fillStyle = "rgba(8,4,2,.45)";
+      ctx.fillText(c, 252, 146 + i * 66);
+      ctx.fillStyle = "rgba(246,225,185,.96)";
+      ctx.fillText(c, 250, 144 + i * 66);
+    });
+    ctx.globalAlpha = 1;
+
+    // 金线 + 落款
+    const la = Math.min(1, Math.max(0, (t - 1.45) / 0.8));
+    if (la > 0) {
+      ctx.globalAlpha = la * 0.45;
+      ctx.strokeStyle = "rgba(232,200,106,.85)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(250, 412);
+      ctx.lineTo(250, 470);
+      ctx.stroke();
+
+      ctx.globalAlpha = la * 0.82;
+      ctx.fillStyle = "rgba(242,233,216,.82)";
+      ctx.font = "13px " + FONT();
+      ctx.fillText("拿 线 的 人", 250, 496);
+
+      ctx.globalAlpha = la * 0.5;
+      ctx.font = "11px " + FONT();
+      ctx.fillText("你 演 的", 250, 520);
+    }
+    ctx.globalAlpha = 1;
+
+    // 朱印
+    const sa = Math.min(1, Math.max(0, (t - 2.05) / 0.45));
+    if (sa > 0) {
+      ctx.globalAlpha = sa;
+      ctx.fillStyle = "rgba(190,54,36,.92)";
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(226, 546, 48, 48, 5) : ctx.rect(226, 546, 48, 48);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,242,224,.96)";
+      ctx.font = "600 20px " + SERIF;
+      ctx.fillText("完", 250, 571);
+      ctx.globalAlpha = 1;
+    }
+
+    // 再看一遍
+    const ra = Math.min(1, Math.max(0, (t - 2.5) / 1.1));
+    if (ra > 0) {
+      ctx.globalAlpha = ra * (0.55 + 0.22 * Math.sin(now / 520));
+      ctx.fillStyle = "rgba(242,233,216,.82)";
+      ctx.font = "13px " + FONT();
+      ctx.textAlign = "center";
+      ctx.fillText("点一下画面，再看一遍", 500, 592);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  }
+
+  /* ---------- 字幕条 ---------- */
+  function drawSubtitle(title, line, pct, key) {
+    const bh = 78;
+    const y = 16;
+    ctx.save();
+
+    ctx.fillStyle = "rgba(40,14,4,.74)";
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(60, y, W - 120, bh, 8) : ctx.rect(60, y, W - 120, bh);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(232,200,106,.28)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 标题（戏折子名 / 动作名）
+    ctx.fillStyle = "rgba(246,214,160,.96)";
+    ctx.font = "600 20px " + FONT();
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(title, 88, y + 27);
+
+    // 键帽：这一拍该按哪个键
+    if (key) {
+      ctx.font = "600 20px " + FONT();
+      const tw = ctx.measureText(title).width;
+      ctx.font = "600 15px " + FONT();
+      const kw = Math.max(38, ctx.measureText(key).width + 22);
+      const kx = 88 + tw + 16, ky = y + 14, kh = 26;
+
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(kx, ky, kw, kh, 6) : ctx.rect(kx, ky, kw, kh);
+      ctx.fillStyle = "rgba(232,200,106,.16)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(232,200,106,.55)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255,233,189,.98)";
+      ctx.textAlign = "center";
+      ctx.font = "600 15px " + FONT();
+      ctx.fillText(key, kx + kw / 2, ky + kh / 2 + 1);
+      ctx.textAlign = "left";
+    }
+
+    // 台词
+    if (line) {
+      ctx.fillStyle = "rgba(242,233,216,.62)";
+      ctx.font = "14px " + FONT();
+      ctx.fillText(line, 88, y + 55);
+    }
+
+    // 进度点
+    const n = stageList().length;
+    const dotW = 14, gap = 9;
+    const totalW = n * dotW + (n - 1) * gap;
+    let dx = W - 88 - totalW;
+    for (let i = 0; i < n; i++) {
+      ctx.beginPath();
+      ctx.arc(dx + dotW / 2, y + 39, 5, 0, Math.PI * 2);
+      if (i < G.step) ctx.fillStyle = "rgba(232,200,106,.92)";
+      else if (i === G.step) ctx.fillStyle = "rgba(255,150,90,.95)";
+      else ctx.fillStyle = "rgba(242,233,216,.2)";
+      ctx.fill();
+      dx += dotW + gap;
+    }
+    ctx.restore();
+  }
+
+  /* ---------- 保持进度环 ---------- */
+  function drawHoldRing(p) {
+    ctx.beginPath();
+    ctx.arc(W - 76, 176, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+    ctx.strokeStyle = "rgba(120,170,105,.95)";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+
+  /* ---------- 记录与推进 ---------- */
+  function snapshot() {
+    return {
+      handL: { ...S.handL },
+      handR: { ...S.handR },
+      footL: { ...S.footL },
+      footR: { ...S.footR },
+      hipY: S.hipY,
+    };
+  }
+
+  function applyPose(pose, instant) {
+    S.kneeFwd = !!pose.kneeFwd;
+    S.handL = { ...pose.handL };
+    S.handR = { ...pose.handR };
+    S.footL = { ...pose.footL };
+    S.footR = { ...pose.footR };
+    S.hipY = pose.hipY || 0;
+    if (instant) S.hip.y = 432 + S.hipY;
+  }
+
+  function beatDone() {
+    if (G.act === 1) G.frames.push(snapshot());   // 只记戏折子五拍
+    G.hold = 0;
+    G.step++;
+    G.beatAt = performance.now();
+    if (CAM.on) camRebase(15);   // 这一步过了，以你现在的样子作新起点
+
+    if (G.act === 0) {
+      ShiYi.AudioKit.gong(1.0, 0.2);
+      if (G.step >= LESSON.length) {
+        startFight();
+        return;
+      } else {
+        hint.textContent = "对了 —— 下一个：" + LESSON[G.step].name;
+      }
+    } else {
+      ShiYi.AudioKit.drum(G.step === 4 ? 90 : 120, 0.3, 0.45);
+      if (G.step >= SCRIPT.length) {
+        G.act = 2;
+        G.actAt = performance.now();
+        G.replayT = 0;
+        G.replaying = true;
+        G.replayDone = false;
+        hint.textContent = "这就是你刚才演的";
+      } else {
+        hint.textContent = "下一拍：" + SCRIPT[G.step].name;
+      }
+    }
+    syncActBar();
+  }
+
+  function finishAll() {
+    if (G.finalAt) return;
+    G.finalAt = performance.now();
+    ShiYi.markDone("puppet");
+    ShiYi.AudioKit.gong(2.2, 0.34);
+
+    spawnMotes();
+
+    // 演完了，把"看真皮影戏"的入口亮出来
+    hint.textContent = "这出《武松打虎》是你演的 —— 可以点画面再看一遍，也可以看一段真的";
+    document.getElementById("btnWatch").hidden = false;
+    mountVideo();
+
+    setTimeout(() => {
+      ShiYi.showDoneToast(
+        { name: "皮影戏", learned: "你一个人演完了《武松打虎》" },
+        ShiYi.ITEMS[1]
+      );
+    }, 1200);
+  }
+
+  /* ---------- 回放插值 ---------- */
+  function replayAt(t) {
+    const per = 0.85;
+    const frames = G.frames;
+    if (!frames.length) return POSE.idle;
+
+    const i = Math.max(0, Math.min(Math.floor(Math.max(t, 0) / per), frames.length - 1));
+    const k = Math.max(0, Math.min((t - i * per) / per, 1));
+    const a = frames[i];
+    const b = frames[Math.min(i + 1, frames.length - 1)];
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+
+    const mix = (p, q) => pt(p.x + (q.x - p.x) * e, p.y + (q.y - p.y) * e);
+    return {
+      handL: mix(a.handL, b.handL),
+      handR: mix(a.handR, b.handR),
+      footL: mix(a.footL, b.footL),
+      footR: mix(a.footR, b.footR),
+      hipY: (a.hipY || 0) + ((b.hipY || 0) - (a.hipY || 0)) * e,
+    };
+  }
+
+  /* ================= 体感：用身体做动作 =================
+     不下载任何模型。做法是「基线差分 + 分区统计」：
+     开场先记住你站定的样子当基线，之后哪一块和基线差得多，
+     就说明你哪一块动了。零依赖、断网也能跑。 */
+  const CAM = {
+    on: false,
+    ready: false,
+    stream: null,
+    video: document.getElementById("cam"),
+    panel: document.getElementById("camPanel"),
+    ov: document.getElementById("camOv"),
+    barEl: document.getElementById("camV"),
+    txtEl: document.getElementById("camTxt"),
+    btn: document.getElementById("btnCam"),
+
+    AW: 48, AH: 36,          // 分析分辨率，够粗才快
+    lum: null, base: null, sum: null,
+    warm: 0,                  // 基线已采样帧数
+    warmTarget: 45,           // 本次要采多少帧（换动作时只需 15 帧）
+    z: new Float32Array(9),   // 3×3 分区变化率（只用来画格子）
+    area: 0,                  // 变化面积占比
+    cx: 0.5, cy: 0.5,         // 变化像素的重心（0~1）
+    energy: 0,                // 整体幅度
+    focal: 0,                 // 给画面用的平滑值
+  };
+
+  // 动作规则：不看"第几格"，看"动的地方整体偏上还是偏下、偏左还是偏右"。
+  // 这样不管人站在画面哪一侧、镜头拉多远，判定都成立。
+  const MOTION = {
+    upper: { tip: "两只手举到肩膀以上",     need: "上半身", test: (m) => m.cy < 0.46 && m.area > 0.022 },
+    mid:   { tip: "双手收到胸腹前，像抱拳", need: "中段",   test: (m) => m.cy >= 0.40 && m.cy <= 0.66 && m.area > 0.028 },
+    lower: { tip: "腿和腰动起来，迈一步",   need: "下半身", test: (m) => m.cy > 0.54 && m.area > 0.022 },
+    side:  { tip: "整个人往一侧大幅侧过去", need: "侧向",   test: (m) => Math.abs(m.cx - 0.5) > 0.08 && m.area > 0.025 },
+    both:  { tip: "上半身和下半身一起动",   need: "全身",   test: (m) => m.area > 0.085 && m.cy > 0.35 && m.cy < 0.68 },
+    whole: { tip: "全身大幅动一次",         need: "全身",   test: (m) => m.area > 0.11 },
+  };
+
+  function camStart() {
+    if (CAM.on) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      hint.textContent = "这个浏览器给不了摄像头，用鼠标拖也行";
+      return;
+    }
+    CAM.btn.disabled = true;
+    CAM.btn.textContent = "正在打开摄像头…";
+
+    navigator.mediaDevices
+      .getUserMedia({ video: { width: 320, height: 240, facingMode: "user" }, audio: false })
+      .then((stream) => {
+        CAM.stream = stream;
+        CAM.video.srcObject = stream;
+        CAM.video.play().catch(() => {});   // 自动播放被拦也不影响取帧
+
+        // 等第一帧真正可读；有些设备/浏览器 play() 会一直 pending，用超时兜底
+        return new Promise((res) => {
+          if (CAM.video.videoWidth) return res();
+          CAM.video.onloadedmetadata = () => res();
+          setTimeout(res, 2500);
+        });
+      })
+      .then(() => {
+        CAM.on = true;
+        CAM.ready = false;
+        CAM.warm = 0;
+        CAM.base = null;
+        CAM.sum = null;
+        CAM.panel.hidden = false;
+        CAM.btn.disabled = false;
+        CAM.btn.textContent = "关闭摄像头";
+        CAM.btn.classList.add("on");
+        hint.textContent = "先站好别动，我给你记住基线（2 秒）";
+      })
+      .catch((err) => {
+        CAM.btn.disabled = false;
+        CAM.btn.textContent = "用摄像头做动作";
+        const why = err && err.name === "NotAllowedError"
+          ? "你拒绝了摄像头权限"
+          : location.protocol === "file:"
+            ? "本地双击打开时浏览器不给摄像头，需要用 http:// 或 https:// 打开"
+            : "摄像头打不开，可能被别的程序占用了";
+        hint.textContent = why + " —— 用鼠标拖也一样能玩";
+      });
+  }
+
+  // 换一拍时重新取基线：这样"手举着没放下"不会挡住下一个动作的判定
+  function camRebase(frames) {
+    CAM.warm = 0;
+    CAM.warmTarget = frames || 15;
+    CAM.sum = null;
+    CAM.base = null;
+    CAM.ready = false;
+    CAM.area = 0;
+  }
+
+  function camStop() {
+    if (CAM.stream) CAM.stream.getTracks().forEach((t) => t.stop());
+    CAM.stream = null;
+    CAM.video.srcObject = null;
+    CAM.on = false;
+    CAM.ready = false;
+    CAM.panel.hidden = true;
+    CAM.btn.textContent = "用摄像头做动作";
+    CAM.btn.classList.remove("on");
+  }
+
+  let camCanvas = null;
+
+  function camAnalyze() {
+    const v = CAM.video;
+    if (!v.videoWidth) return;
+
+    if (!camCanvas) camCanvas = document.createElement("canvas");
+    const c = camCanvas;
+    if (c.width !== CAM.AW) { c.width = CAM.AW; c.height = CAM.AH; }
+    const g = c.getContext("2d", { willReadFrequently: true });
+
+    // 镜像绘制：分析坐标 = 屏幕上看到的方位，避免"左右手"打结
+    g.save();
+    g.translate(CAM.AW, 0);
+    g.scale(-1, 1);
+    g.drawImage(v, 0, 0, CAM.AW, CAM.AH);
+    g.restore();
+
+    const px = g.getImageData(0, 0, CAM.AW, CAM.AH).data;
+    const n = CAM.AW * CAM.AH;
+    if (!CAM.lum) CAM.lum = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const o = i * 4;
+      CAM.lum[i] = px[o] * 0.299 + px[o + 1] * 0.587 + px[o + 2] * 0.114;
+    }
+
+    // 累加若干帧取平均当基线
+    if (CAM.warm < CAM.warmTarget) {
+      if (!CAM.sum) CAM.sum = new Float32Array(n);
+      for (let i = 0; i < n; i++) CAM.sum[i] += CAM.lum[i];
+      CAM.warm++;
+      if (CAM.warm === CAM.warmTarget) {
+        CAM.base = new Float32Array(n);
+        for (let i = 0; i < n; i++) CAM.base[i] = CAM.sum[i] / CAM.warmTarget;
+        CAM.ready = true;
+      }
+      CAM.txtEl.textContent = "校准 " + Math.round((CAM.warm / CAM.warmTarget) * 100) + "%";
+      return;
+    }
+
+    // 分区：3 列 × 3 行（只用于画格子），同时统计变化像素的重心
+    const cw = CAM.AW / 3, chh = CAM.AH / 3;
+    const hit = new Float32Array(9);
+    const tot = new Float32Array(9);
+    let sum = 0, sx = 0, sy = 0;
+
+    for (let y = 0; y < CAM.AH; y++) {
+      const ry = Math.min(2, (y / chh) | 0);
+      for (let x = 0; x < CAM.AW; x++) {
+        const i = y * CAM.AW + x;
+        const cxi = Math.min(2, (x / cw) | 0);
+        const z = ry * 3 + cxi;
+        tot[z]++;
+        const d = Math.abs(CAM.lum[i] - CAM.base[i]);
+        if (d > 20) {
+          hit[z]++;
+          sum++;
+          sx += x / CAM.AW;
+          sy += y / CAM.AH;
+        }
+      }
+    }
+
+    // 整体光照突然变化（比如开灯）才重做基线。
+    // 必须连续 6 次都很大才算，免得一个大幅动作把校准打断。
+    const area = sum / n;
+    if (area > 0.55) {
+      CAM.bigN = (CAM.bigN || 0) + 1;
+      if (CAM.bigN >= 6) {
+        CAM.bigN = 0;
+        CAM.warm = 0;
+        CAM.sum = null;
+        CAM.base = null;
+        CAM.ready = false;
+        CAM.area = 0;
+      }
+      return;
+    }
+    CAM.bigN = 0;
+
+    for (let k = 0; k < 9; k++) {
+      const r = tot[k] ? hit[k] / tot[k] : 0;
+      CAM.z[k] += (r - CAM.z[k]) * 0.45;   // 平滑，防抖
+    }
+
+    // 重心：只看"动的地方整体在哪"，和站位无关，比固定格子稳
+    const rcx = sum ? sx / sum : 0.5;
+    const rcy = sum ? sy / sum : 0.5;
+    CAM.cx += (rcx - CAM.cx) * (sum > 12 ? 0.35 : 0.08);
+    CAM.cy += (rcy - CAM.cy) * (sum > 12 ? 0.35 : 0.08);
+    CAM.area += (area - CAM.area) * 0.35;
+    CAM.energy = Math.min(1, CAM.area / 0.22);
+    CAM.focal = Math.min(1, CAM.area / 0.16);
+
+    // 面板上的实时条
+    CAM.barEl.style.width = Math.round(CAM.focal * 100) + "%";
+    CAM.txtEl.textContent = CAM.area < 0.008 ? "没动静" : CAM.focal > 0.55 ? "在动" : "动起来";
+
+    camDrawGrid();
+  }
+
+  function camDrawGrid() {
+    const o = CAM.ov;
+    const w = o.clientWidth || 176, h = o.clientHeight || 132;
+    if (o.width !== w) { o.width = w; o.height = h; }
+    const g = o.getContext("2d");
+    g.clearRect(0, 0, w, h);
+
+    const beat = G.act < 2 ? curBeat() : null;
+    const rule = beat ? MOTION[beat.body || "whole"] : null;
+    const ok = rule && CAM.ready ? rule.test(CAM) : false;
+
+    const cw = w / 3, ch = h / 3;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const v = CAM.z[r * 3 + c];
+        if (v < 0.04) continue;
+        g.fillStyle = ok && v > 0.1
+          ? "rgba(120, 240, 150, " + Math.min(0.5, v * 1.4) + ")"
+          : "rgba(255, 160, 80, " + Math.min(0.42, v * 1.2) + ")";
+        g.fillRect(c * cw, r * ch, cw, ch);
+      }
+    }
+
+    // 网格线
+    g.strokeStyle = "rgba(255,255,255,.12)";
+    g.lineWidth = 1;
+    for (let i = 1; i < 3; i++) {
+      g.beginPath(); g.moveTo(i * cw, 0); g.lineTo(i * cw, h); g.stroke();
+      g.beginPath(); g.moveTo(0, i * ch); g.lineTo(w, i * ch); g.stroke();
+    }
+
+    if (ok) {
+      g.strokeStyle = "rgba(120, 240, 150, .9)";
+      g.lineWidth = 3;
+      g.strokeRect(1.5, 1.5, w - 3, h - 3);
+    }
+  }
+
+  /* ---------- 主循环 ---------- */
+  let last = performance.now();
+
+  function step(dt) {
+    /* --- 幕一：学 --- */
+    if (G.act === 0) {
+      // 摄像头正在校准基线，这时候不判定，等它记住你站定的样子
+      if (CAM.on && !CAM.ready) {
+        hint.textContent = CAM.warmTarget > 20
+          ? "站好别动，正在记住你的样子…"
+          : "保持住，马上开始下一个动作…";
+        return;
+      }
+
+      const beat = curBeat();
+      if (beat) {
+        const waited = performance.now() - G.beatAt;
+
+        /* ① 体感：你动得越猛，影人跟得越快 */
+        if (CAM.on && CAM.ready) {
+          holdPose(beat.pose);
+          const rule = MOTION[beat.body || "whole"];
+          const ok = rule.test(CAM);
+          springStep(dt, ok ? Math.min(1, 0.4 + CAM.focal * 1.4) : 0.1);
+
+          if (ok) {
+            G.hold += dt;
+            hint.textContent = "对了，稳住 " + Math.max(0, HOLD_TIME - G.hold).toFixed(1) + "s";
+          } else {
+            G.hold = Math.max(0, G.hold - dt * 2);
+            hint.textContent = waited > 20000
+              ? "卡住了？点一下画面可以跳过这一拍"
+              : rule.tip;
+          }
+          if (G.hold >= HOLD_TIME) beatDone();
+          return;
+        }
+
+        /* ② 键盘：按对键就朝这一拍的目标姿势过去，松手回位 */
+        if (keyMode) {
+          const a = activeAction();
+          const right = a === beat.act;
+          holdPose(right ? beat.pose : (POSE[a] || POSE.idle));
+
+          springStep(dt, 1);
+          const near = PTS.every(
+            (k) => Math.hypot(S[k].x - beat.pose[k].x, S[k].y - beat.pose[k].y) < TOL
+          );
+
+          if (right && near) {
+            G.hold += dt;
+            hint.textContent = "对了，稳住 " + Math.max(0, HOLD_TIME - G.hold).toFixed(1) + "s";
+          } else {
+            G.hold = Math.max(0, G.hold - dt * 2.5);
+            hint.textContent = a
+              ? "这一拍是「" + beat.name + "」· 按 " + beat.key
+              : "这一拍是「" + beat.name + "」· 按 " + beat.key;
+          }
+          if (G.hold >= HOLD_TIME) beatDone();
+          return;
+        }
+
+        /* ③ 鼠标兜底：点还是能拖，但跟手交给弹簧 */
+        springStep(dt, 1);
+        const near = PTS.every(
+          (k) => Math.hypot(S[k].x - beat.pose[k].x, S[k].y - beat.pose[k].y) < TOL
+        );
+        if (near) {
+          G.hold += dt;
+          hint.textContent = "稳住… " + Math.max(0, HOLD_TIME - G.hold).toFixed(1) + "s";
+        } else {
+          G.hold = Math.max(0, G.hold - dt * 2.5);
+          hint.textContent = "把 ○ 拖到虚线圆环里，摆成「" + beat.name + "」";
+        }
+        if (G.hold >= HOLD_TIME) beatDone();
+      }
+    }
+
+    /* --- 幕二：打虎 --- */
+    if (G.act === 1 && FIGHT.on) {
+      if (CAM.on && !CAM.ready) {
+        hint.textContent = "站好别动，正在记住你的样子…";
+        return;
+      }
+      fightStep(dt);
+
+      const k = keyMode ? pressedKey() : null;
+      const want = k && POSE[MOVE_POSE[k]] ? POSE[MOVE_POSE[k]] : POSE.idle;
+      holdPose(want);
+      springStep(dt, 1);
+      return;
+    }
+
+    /* --- 幕三：回放 --- */
+    if (G.act === 2 && G.replaying) {
+      G.replayT += dt;
+      if (G.replayT > G.frames.length * 0.85 + 0.5) {
+        G.replaying = false;
+        G.replayDone = true;
+        finishAll();
+      }
+      applyPose(replayAt(G.replayT));
+      S.hip.y = 432 + S.hipY;
+    }
+  }
+
+  let camTick = 0;
+
+  function frame(now) {
+    const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
+    last = now;
+    S.t = now;
+
+    // 摄像头每 3 帧分析一次（约 20fps），够判定用，也不吃 CPU
+    if (CAM.on) {
+      camTick++;
+      if (camTick % 3 === 0) camAnalyze();
+    }
+
+    step(dt);
+
+    const J = solve();
+    drawStage();
+
+    // 武松（打虎时躲闪会整体位移）
+    ctx.save();
+    if (FIGHT.on) ctx.translate(FIGHT.offsetX, 0);
+
+    ctx.save();
+    ctx.translate(4, 5);
+    drawPuppet(J, true);
+    ctx.restore();
+
+    drawPuppet(J, false);
+    ctx.restore();
+
+    // 老虎
+    if (FIGHT.phase !== "idle") drawTiger(now);
+
+    /* --- 师父示范：左下角的小影人，在"站好"和"这一拍"之间来回演 --- */
+    if (G.act === 0) {
+      const beat = curBeat();
+      if (beat) {
+        const ph = (Math.sin(now / 950) + 1) / 2;
+        const k = ph * ph * (3 - 2 * ph);
+        const dj = solvePose(lerpPose(POSE.idle, beat.pose, k));
+        ctx.save();
+        ctx.translate(214, 442);
+        ctx.scale(0.62, 0.62);
+        ctx.translate(-500, -432);
+        drawPuppet(dj, false, 1, true);
+        ctx.restore();
+
+        ctx.save();
+        ctx.font = "12px " + FONT();
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(58,22,6,.62)";
+        ctx.fillText("师父示范", 214, 578);
+        ctx.restore();
+      }
+    }
+
+    /* --- 界面元素 --- */
+    if (G.act === 1) {
+      drawFightUI(now);
+    } else if (G.act === 0) {
+      // 摄像头一开就不画拖拽点和目标圈，改看摄像头面板
+      if (!CAM.on) {
+        drawTargets(curBeat().pose);
+        drawGrips();
+      }
+      if (G.hold > 0.05) drawHoldRing(Math.min(G.hold / HOLD_TIME, 1));
+
+      const beat = curBeat();
+      const sub = G.act === 0
+        ? (CAM.on && CAM.ready && MOTION[beat.body] ? MOTION[beat.body].tip : beat.tip)
+        : beat.line;
+      drawSubtitle(
+        (G.act === 0 ? "基本功 · " : "戏折子 · ") + beat.name,
+        sub,
+        null,
+        CAM.on ? null : beat.key
+      );
+    } else {
+      // 回放字幕：跟着当前拍到哪一段
+      if (!G.replayDone) {
+        const i = Math.max(0, Math.min(Math.floor(Math.max(G.replayT, 0) / 0.85), SCRIPT.length - 1));
+        const b = SCRIPT[Math.max(0, i)];
+        drawSubtitle("回放 · " + b.name, b.line);
+      } else {
+        drawCurtain(now);
+      }
+    }
+
+    if (!(G.act === 2 && G.replayDone)) drawActBadge();
+    requestAnimationFrame(frame);
+  }
+
+  /* ================= 键盘控制 =================
+     一个动作一个键。按下去，影人就被"线"拽过去；松手，自己荡回来。
+     中间不是硬切，是弹簧，所以有惯性、有回弹，不像拖动那么僵。 */
+  const KEYS = Object.create(null);
+  let keyMode = false;
+
+  const KEY_ACT = {
+    ArrowUp: "step",
+    ArrowLeft: "back",
+    ArrowRight: "raise",
+    ArrowDown: "chop",
+    " ": "baquan",
+    Spacebar: "baquan",
+    Enter: "baquan",
+  };
+
+  function activeAction() {
+    if (KEYS.Shift && KEYS.ArrowDown) return "crouch";
+    for (const k in KEY_ACT) if (KEYS[k]) return KEY_ACT[k];
+    return null;
+  }
+
+  /* 目标姿态 + 弹簧跟随 */
+  const TARGET = {
+    handL: { ...S.handL }, handR: { ...S.handR },
+    footL: { ...S.footL }, footR: { ...S.footR },
+    hipY: 0,
+  };
+  const VEL = {
+    handL: { x: 0, y: 0 }, handR: { x: 0, y: 0 },
+    footL: { x: 0, y: 0 }, footR: { x: 0, y: 0 }, hip: 0,
+  };
+
+  const SPRING = 200, DAMP = 17;   // 略欠阻尼：到位时有一点回弹，像被线拽住
+
+  function holdPose(pose) {
+    PTS.forEach((k) => { TARGET[k] = pose[k]; });
+    TARGET.hipY = pose.hipY || 0;
+    S.kneeFwd = !!pose.kneeFwd;
+  }
+
+  function springStep(dt, gain) {
+    const g = gain === undefined ? 1 : gain;
+    const sub = 2, h = dt / sub;
+    for (let i = 0; i < sub; i++) {
+      PTS.forEach((k) => {
+        const v = VEL[k], s = S[k], t = TARGET[k];
+        v.x += ((t.x - s.x) * SPRING * g - v.x * DAMP) * h;
+        v.y += ((t.y - s.y) * SPRING * g - v.y * DAMP) * h;
+        s.x += v.x * h;
+        s.y += v.y * h;
+      });
+      VEL.hip += ((TARGET.hipY - S.hipY) * SPRING * g - VEL.hip * DAMP) * h;
+      S.hipY += VEL.hip * h;
+    }
+    S.hip.y = 432 + S.hipY;
+  }
+
+  function stillPose() {
+    PTS.forEach((k) => { TARGET[k] = { ...S[k] }; VEL[k].x = VEL[k].y = 0; });
+    TARGET.hipY = S.hipY;
+    VEL.hip = 0;
+  }
+
+  const CONTROL = new Set([
+    "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
+    " ", "Spacebar", "Shift", "Enter",
+  ]);
+
+  window.addEventListener("keydown", (e) => {
+    const isSpace = e.code === "Space" || e.key === " ";
+    if (!CONTROL.has(e.key) && !isSpace) return;
+    e.preventDefault();                      // 别让方向键滚页面
+    if (e.repeat) return;
+    KEYS[e.key] = true;
+    if (e.key === "Shift") KEYS.Shift = true;
+    if (CAM.on || G.act === 2) return;
+    if (!keyMode) {
+      keyMode = true;
+      cv.classList.remove("dragging");
+      stillPose();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    if (e.key in KEYS) delete KEYS[e.key];
+    if (e.key === "Shift") delete KEYS.Shift;
+  });
+
+  window.addEventListener("blur", () => {
+    for (const k in KEYS) delete KEYS[k];
+  });
+
+  /* ---------- 交互 ---------- */
+  function toLocal(e) {
+    const r = cv.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * W,
+      y: ((e.clientY - r.top) / r.height) * H,
+    };
+  }
+
+  cv.addEventListener("pointerdown", (e) => {
+    // 回放结束：点一下重播
+    if (G.act === 2) {
+      if (G.replayDone) {
+        G.replayT = 0;
+        G.replaying = true;
+        G.replayDone = false;
+        G.finalAt = 0;
+        hint.textContent = "再看一遍";
+      }
+      return;
+    }
+
+    // 打虎一幕不拖，只按键
+    if (G.act === 1) return;
+
+    // 体感模式下不用拖，手在摄像头前面做动作就行；
+    // 某一拍卡太久（20 秒）时，点画面可以跳过，防止现场演示卡死
+    if (CAM.on) {
+      if (performance.now() - G.beatAt > 20000) {
+        G.hold = 0;
+        beatDone();
+      } else {
+        hint.textContent = "手在摄像头前做动作就行，不用点";
+      }
+      return;
+    }
+
+    const p = toLocal(e);
+    let best = null, bestD = 54;
+    PTS.forEach((k) => {
+      const d = Math.hypot(S[k].x - p.x, S[k].y - p.y);
+      if (d < bestD) { bestD = d; best = k; }
+    });
+    if (!best) return;
+
+    keyMode = false;                      // 一旦上手拖，就切回鼠标模式
+    stillPose();
+    S.drag = best;
+    cv.classList.add("dragging");
+    cv.setPointerCapture(e.pointerId);
+    ShiYi.AudioKit.noise(0.1, 0.08);
+  });
+
+  cv.addEventListener("pointermove", (e) => {
+    if (!S.drag) return;
+    const p = toLocal(e);
+    TARGET[S.drag] = { x: p.x, y: p.y };   // 只给目标，跟手交给弹簧
+  });
+
+  function endDrag() {
+    S.drag = null;
+    cv.classList.remove("dragging");
+  }
+  cv.addEventListener("pointerup", endDrag);
+  cv.addEventListener("pointercancel", endDrag);
+  cv.addEventListener("pointerleave", endDrag);
+
+  /* ---------- 摄像头开关 ---------- */
+  CAM.btn.addEventListener("click", () => {
+    if (CAM.on) {
+      camStop();
+      hint.textContent = "已关摄像头，回到鼠标操作";
+    } else {
+      camStart();
+    }
+  });
+
+  /* ---------- 看一段真皮影戏 ---------- */
+  // 想在页面内直接播，就在地址后面加 ?video=BV号，例如
+  //   puppet.html?video=BV1xx411c7mD
+  // 没有指定时，点按钮会跳到 B 站搜索页（新标签打开）。
+  const btnWatch = document.getElementById("btnWatch");
+  const VIDEO_BV = new URLSearchParams(location.search).get("video");
+
+  btnWatch.addEventListener("click", () => {
+    const kw = encodeURIComponent("皮影戏 武松打虎 选段");
+    window.open("https://search.bilibili.com/all?keyword=" + kw, "_blank", "noopener");
+  });
+
+  function mountVideo() {
+    if (!VIDEO_BV) return;
+    const box = document.createElement("div");
+    box.className = "video-box";
+    box.innerHTML =
+      '<iframe src="https://player.bilibili.com/player.html?bvid=' +
+      encodeURIComponent(VIDEO_BV) +
+      '&page=1&high_quality=1&danmaku=0&autoplay=0" ' +
+      'scrolling="no" frameborder="0" allowfullscreen="true"></iframe>';
+    document.querySelector(".stage").appendChild(box);
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  /* ---------- 调试 / 演示入口 ---------- */
+  const __q = new URLSearchParams(location.search);
+  const __act = __q.get("act");
+  let __wantFight = false;
+  if (__act === "1") {
+    __wantFight = true;    // 等三幕指示条初始化完再开打
+  } else if (__act === "2") {
+    G.act = 2;
+    G.step = SCRIPT.length;
+    G.frames = [POSE.idle, POSE.baquan, POSE.raise, POSE.back, POSE.chop, POSE.settle]
+      .map((p) => ({
+        handL: { ...p.handL }, handR: { ...p.handR },
+        footL: { ...p.footL }, footR: { ...p.footR },
+      }));
+    G.replayT = 0;
+    G.replaying = true;
+  }
+
+  /* ---------- 三幕指示 ---------- */
+  const actNodes = [...document.querySelectorAll("#actbar .node")];
+  const keysBar = document.getElementById("keys");
+
+  function syncActBar() {
+    actNodes.forEach((n) => {
+      const a = +n.dataset.a;
+      n.classList.toggle("on", a === G.act);
+      n.classList.toggle("done", a < G.act);
+    });
+
+    if (keysBar) {
+      if (G.act === 0) {
+        keysBar.innerHTML =
+          "<span><b>→</b>举棒</span><span><b>↑</b>迈步</span>" +
+          "<span><b>←</b>闪身</span><span><b>Shift</b><b>↓</b>沉身</span>";
+      } else if (G.act === 1) {
+        keysBar.innerHTML =
+          "<span><b>←</b><b>→</b><b>↑</b><b>↓</b>照提示躲</span>" +
+          "<span><b>空格</b>一棒劈下</span>";
+      } else {
+        keysBar.innerHTML = "<span>这一出《武松打虎》，是你演的</span>";
+      }
+    }
+  }
+
+  /* ---------- 序幕 ---------- */
+  const prologue = document.getElementById("prologue");
+  function startShow(withCam) {
+    prologue.hidden = true;
+    if (withCam) CAM.btn.click();
+  }
+  document.getElementById("plKeys").addEventListener("click", () => {
+    keyMode = true;
+    stillPose();
+    startShow(false);
+  });
+  document.getElementById("plCam").addEventListener("click", () => startShow(true));
+
+  /* ---------- 开场 ---------- */
+  applyPose(POSE.idle);
+  hint.textContent = "第一幕：举棒 → · 迈步 ↑ · 闪身 ← · 沉身 Shift+↓";
+  syncActBar();
+  // 带调试 / 演示参数进来时不挡序幕
+  if (__act || __q.get("cam") === "1") prologue.hidden = true;
+  if (__q.get("cam") === "1") camStart();   // 演示用：带 ?cam=1 自动开摄像头
+  if (__wantFight) startFight();
+  if (__q.get("debug") === "1") window.__P__ = { G, CAM, S, MOTION, FIGHT };  // 排查用
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

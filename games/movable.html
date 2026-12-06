@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b09">
+<title>活字印刷 · 反字排正 | 拾遗</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .bench {
+    width: 100%; max-width: 720px; margin: 0 auto;
+    padding: 0 clamp(12px, 4vw, 24px);
+    display: flex; flex-direction: column; gap: 22px;
+  }
+
+  .panel-label {
+    display: flex; align-items: baseline; gap: 10px;
+    font-family: var(--serif); font-size: 15px; letter-spacing: .18em;
+    color: var(--gold-lt); margin-bottom: 12px;
+  }
+  .panel-label small {
+    font-size: 11px; letter-spacing: .06em; color: rgba(242,233,216,.45);
+    font-family: var(--sans);
+  }
+
+  /* 字盘 */
+  .tray {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 14px; border-radius: 4px;
+    background: linear-gradient(180deg, rgba(242,233,216,.05), rgba(242,233,216,.015));
+    border: 1px solid rgba(242,233,216,.09);
+    min-height: 108px;
+    align-content: flex-start;
+  }
+
+  /* 木活字 */
+  .block {
+    position: relative;
+    width: clamp(52px, 9vw, 66px);
+    height: clamp(52px, 9vw, 66px);
+    display: grid; place-items: center;
+    border-radius: 3px;
+    background: linear-gradient(160deg, #c49a6c, #ab8051 55%, #8d6540);
+    box-shadow:
+      inset 0 1px 0 rgba(255,240,210,.55),
+      inset 0 -2px 0 rgba(58,28,8,.4),
+      0 3px 7px rgba(0,0,0,.38);
+    cursor: grab; user-select: none;
+    touch-action: none;
+    transition: box-shadow .2s ease, transform .18s ease;
+  }
+  .block::after {
+    content: ""; position: absolute; inset: 4px;
+    border-radius: 2px;
+    background: repeating-linear-gradient(90deg, rgba(120,80,40,.07) 0 1px, transparent 1px 4px);
+    pointer-events: none;
+  }
+  .block span {
+    display: block;
+    transform: scaleX(-1);            /* ← 反字 */
+    font-family: var(--serif);
+    font-size: clamp(28px, 5.4vw, 37px);
+    line-height: 1;
+    color: #3a2410;
+    text-shadow: 0 1px 0 rgba(255,238,205,.4);
+  }
+  .block:hover { box-shadow: inset 0 1px 0 rgba(255,240,210,.55), inset 0 -2px 0 rgba(58,28,8,.4), 0 6px 14px rgba(0,0,0,.5); }
+  .block.dragging {
+    cursor: grabbing;
+    transform: scale(1.07) rotate(-2deg);
+    box-shadow: 0 14px 30px rgba(0,0,0,.6);
+  }
+
+  /* 版框 */
+  .frame-wrap { position: relative; }
+  .frame-holder { position: relative; max-width: 372px; }
+  .frame {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px;
+    padding: 13px; border-radius: 5px;
+    background: #1d120c;
+    border: 2px solid #452b1b;
+    box-shadow: inset 0 0 22px rgba(0,0,0,.7);
+    max-width: 372px;
+  }
+  .slot {
+    aspect-ratio: 1 / 1;
+    border: 1px dashed rgba(200,160,110,.26);
+    border-radius: 2px;
+    display: grid; place-items: center;
+    transition: .2s ease;
+  }
+  .slot.hot { border-color: rgba(232,200,106,.9); background: rgba(232,200,106,.09); }
+  .slot .block { width: 100%; height: 100%; }
+
+  /* 刷墨后 */
+  .frame.inked { background: #0c0705; }
+  .frame.inked .block {
+    background: #16100b;
+    box-shadow: inset 0 0 16px rgba(0,0,0,.95);
+  }
+  .frame.inked .block span {
+    color: rgba(235,222,198,.13);
+    text-shadow: none;
+  }
+
+  /* 覆纸 */
+  .sheet-cover {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    background: linear-gradient(180deg, #f7f0e1, #e9ddc6);
+    border-radius: 3px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.5);
+    transform: translateY(-108%);
+    opacity: 0;
+    transition: transform .5s cubic-bezier(.45,.05,.2,1), opacity .3s ease;
+    pointer-events: none;
+    display: grid; place-items: center;
+    color: rgba(120,100,70,.45);
+    font-size: 12px; letter-spacing: .3em;
+  }
+
+  /* 按钮 */
+  .actions {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+    margin-top: 4px;
+  }
+  .actions .btn { padding: 10px 20px; font-size: 13.5px; }
+  .btn.ghost {
+    border-color: rgba(242,233,216,.16);
+    background: transparent; color: rgba(242,233,216,.5);
+  }
+  .btn.ghost:hover:not(:disabled) {
+    color: var(--paper); border-color: rgba(242,233,216,.4);
+    box-shadow: none;
+  }
+
+  /* 印品 */
+  .result {
+    position: fixed; inset: 0; z-index: 200;
+    display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 40%, rgba(30,22,16,.86), rgba(8,6,5,.95));
+    backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .55s ease;
+    padding: 24px;
+  }
+  .result.show { opacity: 1; pointer-events: auto; }
+
+  .sheet {
+    position: relative;
+    width: min(560px, 92vw);
+    padding: clamp(38px, 8vw, 66px) clamp(28px, 6vw, 54px);
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255,252,244,.9), transparent 60%),
+      linear-gradient(160deg, #f6efdf, #eee1c8 60%, #e4d4b8);
+    border-radius: 2px;
+    box-shadow: 0 30px 70px -20px #000, 0 0 0 1px rgba(120,96,60,.15);
+    transform: translateY(16px) rotate(-1.2deg) scale(.97);
+    transition: transform .6s cubic-bezier(.2,.9,.2,1);
+    overflow: hidden;
+  }
+  .result.show .sheet { transform: translateY(0) rotate(-1.2deg) scale(1); }
+
+  .sheet::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(150,124,86,.05) 0 1px, transparent 1px 5px);
+    pointer-events: none;
+  }
+
+  .verse {
+    font-family: var(--serif);
+    font-size: clamp(38px, 9vw, 62px);
+    letter-spacing: .22em;
+    line-height: 1.5;
+    color: #1a1310;
+    text-align: center;
+    filter: blur(.25px);
+    position: relative;
+    z-index: 1;
+  }
+
+  .seal {
+    position: absolute;
+    right: clamp(22px, 5vw, 42px);
+    bottom: clamp(20px, 4vw, 34px);
+    width: clamp(44px, 9vw, 56px);
+    height: clamp(44px, 9vw, 56px);
+    display: grid; place-items: center;
+    border: 2px solid #b23a28;
+    border-radius: 3px;
+    color: #b23a28;
+    font-family: var(--serif);
+    font-size: 13px;
+    line-height: 1.05;
+    letter-spacing: .04em;
+    opacity: .82;
+    transform: rotate(4deg);
+  }
+
+  .result-tip {
+    position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; letter-spacing: .2em;
+    color: rgba(242,233,216,.4);
+  }
+
+  @media (max-width: 520px) {
+    .frame { gap: 5px; padding: 9px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<header class="topbar">
+  <a class="back" href="../index.html">← 回封面</a>
+  <div class="progress">其四 · 活字印刷</div>
+</header>
+
+<main class="stage">
+  <div class="stage-head">
+    <h2>反字排正</h2>
+    <p class="sub">
+      四块字，从字盘拖进版框。注意看：字盘里的字全是反的——刻的时候反，印出来才正。
+    </p>
+  </div>
+
+  <div class="bench">
+    <section>
+      <div class="panel-label">字盘 <small>反字 · 共十二块，含干扰字</small></div>
+      <div class="tray" id="tray"></div>
+    </section>
+
+    <section class="frame-wrap" id="frameWrap">
+      <div class="panel-label">版框 <small>横排四字</small></div>
+      <div class="frame-holder">
+        <div class="frame" id="frame"></div>
+        <div class="sheet-cover" id="cover">楮 皮 纸</div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button class="btn" id="btnInk" disabled>刷墨</button>
+      <button class="btn" id="btnPaper" disabled>覆纸</button>
+      <button class="btn solid" id="btnPull" disabled>揭纸</button>
+      <button class="btn ghost" id="btnReset">重排</button>
+    </div>
+
+    <p class="hint" id="hint">把四个字拖进版框</p>
+  </div>
+
+  <div class="fact">
+    <b>木活字印刷术</b>，2010 年"中国活字印刷术"列入联合国教科文组织急需保护的非遗名录，
+    传承地在浙江瑞安。字模用棠梨木刻成，一个字一块，反刻阳文。印的时候按韵取字、排进字盘、
+    刷墨覆纸——所以<b>字是反的，印出来才是正的</b>。
+  </div>
+</main>
+
+<div class="result" id="result">
+  <div class="sheet">
+    <div class="verse" id="verse">敬惜字纸</div>
+    <div class="seal" id="seal">拾遗</div>
+  </div>
+  <div class="result-tip">点击任意处继续</div>
+</div>
+
+<script src="../assets/app.js"></script>
+<script>
+(() => {
+  const ANSWER = ["敬", "惜", "字", "纸"];
+  const EXTRA = ["印", "墨", "手", "心", "山", "月", "秋", "风"];
+
+  const tray = document.getElementById("tray");
+  const frame = document.getElementById("frame");
+  const cover = document.getElementById("cover");
+  const hint = document.getElementById("hint");
+  const btnInk = document.getElementById("btnInk");
+  const btnPaper = document.getElementById("btnPaper");
+  const btnPull = document.getElementById("btnPull");
+  const btnReset = document.getElementById("btnReset");
+  const result = document.getElementById("result");
+  const verse = document.getElementById("verse");
+
+  let stage = 0;       // 0 排字 1 已刷墨 2 已覆纸 3 已揭纸
+  let locked = false;
+
+  /* ---------- 建字盘 ---------- */
+  function shuffle(a) {
+    const r = a.slice();
+    for (let i = r.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [r[i], r[j]] = [r[j], r[i]];
+    }
+    return r;
+  }
+
+  function makeBlock(ch) {
+    const b = document.createElement("div");
+    b.className = "block";
+    b.dataset.ch = ch;
+    b.innerHTML = `<span>${ch}</span>`;
+    return b;
+  }
+
+  function build() {
+    tray.innerHTML = "";
+    frame.innerHTML = "";
+    shuffle([...ANSWER, ...EXTRA]).forEach((ch) => tray.appendChild(makeBlock(ch)));
+
+    for (let i = 0; i < 4; i++) {
+      const s = document.createElement("div");
+      s.className = "slot";
+      s.dataset.i = i;
+      frame.appendChild(s);
+    }
+    stage = 0;
+    locked = false;
+    frame.classList.remove("inked");
+    cover.style.transform = "translateY(-108%)";
+    cover.style.opacity = "0";
+    update();
+  }
+
+  /* ---------- 状态刷新 ---------- */
+  function slotsFilled() {
+    return [...frame.children].every((s) => s.querySelector(".block"));
+  }
+
+  function update() {
+    const full = slotsFilled();
+    btnInk.disabled = !(full && stage === 0);
+    btnPaper.disabled = !(full && stage === 1);
+    btnPull.disabled = !(full && stage === 2);
+
+    if (stage === 0) {
+      hint.textContent = full ? "四字齐了，刷墨吧" : `还差 ${4 - frame.querySelectorAll(".block").length} 个字`;
+    }
+  }
+
+  /* ---------- 拖拽 ---------- */
+  let drag = null;
+
+  document.addEventListener("pointerdown", (e) => {
+    const b = e.target.closest(".block");
+    if (!b || locked) return;
+    e.preventDefault();
+
+    const r = b.getBoundingClientRect();
+    drag = {
+      el: b,
+      from: b.parentElement,
+      offX: e.clientX - r.left,
+      offY: e.clientY - r.top,
+    };
+
+    b.classList.add("dragging");
+    b.style.position = "fixed";
+    b.style.left = r.left + "px";
+    b.style.top = r.top + "px";
+    b.style.width = r.width + "px";
+    b.style.height = r.height + "px";
+    b.style.zIndex = 600;
+    document.body.appendChild(b);
+
+    ShiYi.AudioKit.pluck(300, 0.2, 0.08);
+  });
+
+  document.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    drag.el.style.left = e.clientX - drag.offX + "px";
+    drag.el.style.top = e.clientY - drag.offY + "px";
+
+    // 高亮可放置的格子
+    const t = hitSlot(e.clientX, e.clientY);
+    [...frame.children].forEach((s) => s.classList.remove("hot"));
+    if (t && t !== drag.el.parentElement) t.classList.add("hot");
+  });
+
+  function hitSlot(x, y) {
+    for (const s of frame.children) {
+      const r = s.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+        // 已有别的块就跳过
+        const occupy = s.querySelector(".block");
+        if (occupy && occupy !== drag.el) continue;
+        return s;
+      }
+    }
+    return null;
+  }
+
+  document.addEventListener("pointerup", (e) => {
+    if (!drag) return;
+    const el = drag.el;
+    const slot = hitSlot(e.clientX, e.clientY);
+
+    el.classList.remove("dragging");
+    el.style.position = "";
+    el.style.left = el.style.top = el.style.width = el.style.height = el.style.zIndex = "";
+
+    [...frame.children].forEach((s) => s.classList.remove("hot"));
+
+    if (slot) slot.appendChild(el);
+    else tray.appendChild(el);
+
+    drag = null;
+    ShiYi.AudioKit.noise(0.08, 0.06);
+    update();
+  });
+
+  /* ---------- 三道工序 ---------- */
+  btnInk.onclick = () => {
+    stage = 1;
+    frame.classList.add("inked");
+    ShiYi.AudioKit.noise(0.35, 0.12);
+    hint.textContent = "墨匀了，覆纸";
+    update();
+  };
+
+  btnPaper.onclick = () => {
+    stage = 2;
+    cover.style.transform = "translateY(0)";
+    cover.style.opacity = "1";
+    hint.textContent = "压一压，再揭";
+    update();
+  };
+
+  btnPull.onclick = () => {
+    stage = 3;
+    locked = true;
+    // 先让纸飘走，再隐藏，避免"凭空消失"
+    cover.style.transform = "translateY(-115%)";
+    setTimeout(() => { cover.style.opacity = "0"; }, 480);
+
+    const printed = [...frame.children].map((s) => {
+      const b = s.querySelector(".block");
+      return b ? b.dataset.ch : "";
+    });
+
+    verse.textContent = printed.join("");
+    result.classList.add("show");
+
+    const ok = printed.join("") === ANSWER.join("");
+    if (ok) {
+      setTimeout(() => ShiYi.completeGame("movable", { delay: 300 }), 700);
+    } else {
+      hint.textContent = "印歪了——印出来就是你排的那个样子，重排一次";
+      setTimeout(() => result.classList.remove("show"), 1800);
+    }
+    update();
+  };
+
+  btnReset.onclick = () => {
+    result.classList.remove("show");
+    build();
+    hint.textContent = "把四个字拖进版框";
+  };
+
+  result.onclick = () => {
+    result.classList.remove("show");
+    if (stage === 3) {
+      const printed = [...frame.children].map((s) => {
+        const b = s.querySelector(".block");
+        return b ? b.dataset.ch : "";
+      });
+      if (printed.join("") !== ANSWER.join("")) build();
+    }
+  };
+
+  build();
+})();
+</script>
+</body>
+</html>

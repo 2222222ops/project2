@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b09">
+<title>编钟 · 一钟双音 | 拾遗</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .canvas-box canvas { cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<header class="topbar">
+  <a class="back" href="../index.html">← 回封面</a>
+  <div class="progress">其五 · 编钟</div>
+</header>
+
+<main class="stage">
+  <div class="stage-head">
+    <h2>一钟双音</h2>
+    <p class="sub">
+      敲钟的<b>正中间</b>是一个音，敲钟的<b>两侧</b>是另一个音，高出三度。八口钟都敲一遍，再试试侧面。
+    </p>
+  </div>
+
+  <div class="canvas-box">
+    <canvas id="cv"></canvas>
+  </div>
+
+  <p class="hint" id="hint">点击钟体发声 · 正中为「正鼓音」，两侧为「侧鼓音」</p>
+
+  <div class="fact">
+    <b>曾侯乙编钟</b>，战国早期，1978 年出土于湖北随州，现藏湖北省博物馆。65 件青铜钟
+    总重 5 吨，每口钟的<b>正鼓部与侧鼓部能发两个相差三度的音</b>，全套音域跨五个半八度，
+    至今仍能演奏。它的出现改写了世界音乐史。
+  </div>
+</main>
+
+<script src="../assets/app.js"></script>
+<script>
+(() => {
+  const W = 1000, H = 580;
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const hint = document.getElementById("hint");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  /* ---------- 八口钟 ---------- */
+  const RAW = [
+    { n: "宫", f: 261.63 },
+    { n: "商", f: 293.66 },
+    { n: "角", f: 329.63 },
+    { n: "徵", f: 392.00 },
+    { n: "羽", f: 440.00 },
+    { n: "宫", f: 523.25 },
+    { n: "商", f: 587.33 },
+    { n: "角", f: 659.25 },
+  ];
+
+  const BEAM_Y = 132;
+  const N = RAW.length;
+  const GAP = 104;
+  const START_X = (W - GAP * (N - 1)) / 2;
+
+  const bells = RAW.map((r, i) => {
+    const s = 1 - i * 0.045;              // 越往右越小
+    return {
+      ...r,
+      i,
+      x: START_X + i * GAP,
+      top: BEAM_Y + 30,
+      w: 92 * s,
+      h: 148 * s,
+      swing: 0,
+      vel: 0,
+      glow: 0,
+      hit: false,
+      sideHit: false,
+    };
+  });
+
+  /* ---------- 涟漪 ---------- */
+  const ripples = [];
+
+  /* ---------- 画钟架 ---------- */
+  function drawFrame() {
+    // 背景
+    const bg = ctx.createRadialGradient(500, 280, 60, 500, 300, 760);
+    bg.addColorStop(0, "#241a13");
+    bg.addColorStop(0.5, "#160f0b");
+    bg.addColorStop(1, "#0a0706");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 地面反光
+    const fl = ctx.createLinearGradient(0, 400, 0, H);
+    fl.addColorStop(0, "rgba(180,120,60,0)");
+    fl.addColorStop(1, "rgba(120,70,30,.14)");
+    ctx.fillStyle = fl;
+    ctx.fillRect(0, 400, W, H - 400);
+
+    // 横梁（朱漆）
+    const beam = ctx.createLinearGradient(0, BEAM_Y, 0, BEAM_Y + 26);
+    beam.addColorStop(0, "#8d3a26");
+    beam.addColorStop(0.45, "#6e2a1a");
+    beam.addColorStop(1, "#42170e");
+    ctx.fillStyle = beam;
+    ctx.fillRect(80, BEAM_Y, W - 160, 26);
+
+    // 横梁描金
+    ctx.strokeStyle = "rgba(201,162,39,.5)";
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(80.5, BEAM_Y + 0.5, W - 161, 25);
+    ctx.beginPath();
+    ctx.moveTo(80, BEAM_Y + 13);
+    ctx.lineTo(W - 80, BEAM_Y + 13);
+    ctx.strokeStyle = "rgba(201,162,39,.22)";
+    ctx.stroke();
+
+    // 立柱
+    [96, W - 96].forEach((x) => {
+      const g = ctx.createLinearGradient(x - 16, 0, x + 16, 0);
+      g.addColorStop(0, "#5a2416");
+      g.addColorStop(0.4, "#8a3a24");
+      g.addColorStop(1, "#3a150c");
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 16, BEAM_Y + 20, 32, H - BEAM_Y - 20);
+    });
+
+    // 底座
+    ctx.fillStyle = "#1d1109";
+    ctx.fillRect(56, H - 54, W - 112, 18);
+    ctx.strokeStyle = "rgba(201,162,39,.25)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(56.5, H - 53.5, W - 113, 17);
+  }
+
+  /* ---------- 画一口钟 ---------- */
+  function drawBell(b, hovered) {
+    ctx.save();
+    // 绕悬挂点摆动
+    ctx.translate(b.x, b.top - 10);
+    ctx.rotate(b.swing);
+    ctx.translate(-b.x, -(b.top - 10));
+
+    const w = b.w, h = b.h;
+    const x = b.x, top = b.top;
+    const topW = w * 0.52;
+    const botW = w;
+    const bot = top + h;
+
+    // 钟体轮廓（合瓦形）
+    ctx.beginPath();
+    ctx.moveTo(x - topW / 2, top);
+    ctx.bezierCurveTo(x - topW * 0.72, top + h * 0.3, x - botW * 0.52, top + h * 0.72, x - botW * 0.5, bot - 6);
+    // 口部凹弧
+    ctx.quadraticCurveTo(x, bot + 8, x + botW * 0.5, bot - 6);
+    ctx.bezierCurveTo(x + botW * 0.52, top + h * 0.72, x + topW * 0.72, top + h * 0.3, x + topW / 2, top);
+    ctx.closePath();
+
+    const g = ctx.createLinearGradient(x - w / 2, top, x + w / 2, bot);
+    if (b.glow > 0.02) {
+      g.addColorStop(0, `rgba(${140 + b.glow * 60},${160 + b.glow * 50},${120 + b.glow * 40},1)`);
+      g.addColorStop(0.45, `rgba(${96 + b.glow * 60},${112 + b.glow * 55},${78 + b.glow * 40},1)`);
+      g.addColorStop(1, `rgba(${50 + b.glow * 40},${60 + b.glow * 40},${40 + b.glow * 30},1)`);
+    } else if (hovered) {
+      g.addColorStop(0, "#8d9c76");
+      g.addColorStop(0.45, "#5f7050");
+      g.addColorStop(1, "#37432c");
+    } else {
+      g.addColorStop(0, "#79885f");
+      g.addColorStop(0.45, "#4e5c3d");
+      g.addColorStop(1, "#2c3524");
+    }
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // 铜锈
+    ctx.save();
+    ctx.clip();
+    ctx.globalAlpha = 0.22;
+    for (let i = 0; i < 26; i++) {
+      ctx.fillStyle = Math.random() > 0.45 ? "#3f6b52" : "#8a8250";
+      const px = x - w / 2 + Math.random() * w;
+      const py = top + Math.random() * h;
+      ctx.beginPath();
+      ctx.arc(px, py, 1.2 + Math.random() * 3.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 轮廓
+    ctx.strokeStyle = "rgba(20,26,16,.85)";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // 高光
+    ctx.beginPath();
+    ctx.moveTo(x - topW * 0.24, top + 10);
+    ctx.quadraticCurveTo(x - w * 0.3, top + h * 0.5, x - w * 0.22, bot - 16);
+    ctx.strokeStyle = "rgba(230,240,200,.16)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // 枚（乳钉）
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const px = x + (col - 1) * w * 0.24;
+        const py = top + h * (0.28 + row * 0.19);
+        ctx.beginPath();
+        ctx.arc(px, py, w * 0.038, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(180,196,150,.3)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(30,38,24,.5)";
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+
+    // 正鼓 / 侧鼓 分界线
+    if (hovered) {
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = "rgba(232,200,106,.45)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.2, top + h * 0.22);
+      ctx.lineTo(x - w * 0.2, bot - 10);
+      ctx.moveTo(x + w * 0.2, top + h * 0.22);
+      ctx.lineTo(x + w * 0.2, bot - 10);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 钮
+    ctx.fillStyle = "#3d4a30";
+    ctx.strokeStyle = "rgba(18,24,14,.9)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect
+      ? ctx.roundRect(x - 7, top - 16, 14, 18, 4)
+      : ctx.rect(x - 7, top - 16, 14, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  /* ---------- 底部音名条 ---------- */
+  function drawLegend() {
+    const y = H - 100;
+    const step = 46;
+    const startX = 500 - (step * (N - 1)) / 2;
+
+    bells.forEach((b, i) => {
+      const x = startX + i * step;
+      ctx.beginPath();
+      ctx.arc(x, y, 15, 0, Math.PI * 2);
+      ctx.fillStyle = b.hit ? "rgba(201,162,39,.22)" : "rgba(242,233,216,.05)";
+      ctx.fill();
+      ctx.strokeStyle = b.hit ? "rgba(232,200,106,.75)" : "rgba(242,233,216,.16)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.font = "14px " + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = b.hit ? "#e8c86a" : "rgba(242,233,216,.34)";
+      ctx.fillText(b.n, x, y + 1);
+
+      if (b.sideHit) {
+        ctx.beginPath();
+        ctx.arc(x, y - 22, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(122,180,140,.9)";
+        ctx.fill();
+      }
+    });
+
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillStyle = "rgba(242,233,216,.28)";
+    ctx.textAlign = "center";
+    ctx.fillText("已敲响", 500, y + 40);
+  }
+
+  /* ---------- 敲击 ---------- */
+  let visited = new Set();
+  let sideCount = 0;
+  let solved = false;
+
+  function strike(b, isSide) {
+    b.swing = (isSide ? 1 : -1) * 0.055;
+    b.vel = 0;
+    b.glow = 1;
+    b.hit = true;
+    if (isSide) {
+      b.sideHit = true;
+      sideCount++;
+    }
+    visited.add(b.i);
+
+    const f1 = isSide ? b.f * 1.25 : b.f;
+    const f2 = isSide ? b.f : b.f * 1.25;
+    ShiYi.AudioKit.bell(f1, f2, 2.4, isSide ? 0.22 : 0.3);
+
+    ripples.push({
+      x: b.x,
+      y: b.top + b.h * 0.6,
+      r: 8,
+      a: 0.55,
+      hue: isSide ? "160,200,170" : "232,200,106",
+      speed: 250 + b.f * 0.35,
+    });
+    if (isSide) {
+      ripples.push({
+        x: b.x,
+        y: b.top + b.h * 0.6,
+        r: 2,
+        a: 0.4,
+        hue: "160,200,170",
+        speed: 330 + b.f * 0.4,
+      });
+    }
+
+    hint.textContent = isSide
+      ? `侧鼓音 · ${b.n}（高了三度）`
+      : `正鼓音 · ${b.n}`;
+
+    check();
+  }
+
+  function check() {
+    if (solved) return;
+    if (visited.size >= N && sideCount >= 2) {
+      solved = true;
+      hint.textContent = "八钟俱响 · 一钟双音，你都听见了";
+      ShiYi.completeGame("bianzhong", { delay: 900 });
+    } else if (visited.size >= N && sideCount < 2) {
+      hint.textContent = "八钟都响过了 · 再敲两次侧面，听听那三度";
+    }
+  }
+
+  /* ---------- 命中判定 ---------- */
+  function hitTest(x, y) {
+    for (let i = N - 1; i >= 0; i--) {
+      const b = bells[i];
+      const bot = b.top + b.h;
+      if (y < b.top - 20 || y > bot + 10) continue;
+      // 钟体在该高度的大致半宽
+      const t = Math.max(0, Math.min(1, (y - b.top) / b.h));
+      const halfW = (b.w * 0.52 + (b.w * 0.48) * t) / 2;
+      if (Math.abs(x - b.x) <= halfW + 4) {
+        return { b, side: Math.abs(x - b.x) > halfW * 0.44 };
+      }
+    }
+    return null;
+  }
+
+  let hover = null;
+
+  cv.addEventListener("pointermove", (e) => {
+    const r = cv.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    const y = ((e.clientY - r.top) / r.height) * H;
+    hover = hitTest(x, y);
+    cv.style.cursor = hover ? "pointer" : "default";
+  });
+
+  cv.addEventListener("pointerdown", (e) => {
+    const r = cv.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    const y = ((e.clientY - r.top) / r.height) * H;
+    const t = hitTest(x, y);
+    if (t) strike(t.b, t.side);
+  });
+
+  /* ---------- 主循环 ---------- */
+  let last = performance.now();
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    drawFrame();
+
+    bells.forEach((b) => {
+      // 钟摆阻尼
+      b.vel += -b.swing * 46 * dt;
+      b.vel *= 0.965;
+      b.swing += b.vel * dt;
+      b.glow *= 0.965;
+    });
+
+    // 涟漪
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += rp.speed * dt;
+      rp.a -= dt * 0.55;
+      if (rp.a <= 0) { ripples.splice(i, 1); continue; }
+
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${rp.hue},${rp.a})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // 钟（从后往前画，先画小的）
+    bells.forEach((b) => {
+      drawBell(b, hover && hover.b === b);
+    });
+
+    drawLegend();
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

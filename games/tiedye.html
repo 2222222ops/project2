@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b09">
+<title>扎染 · 线扎住的地方 | 拾遗</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .canvas-box canvas { cursor: crosshair; }
+  .dyes {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+    margin-top: 4px;
+  }
+  .dye {
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 2px solid rgba(242,233,216,.2);
+    cursor: pointer; position: relative;
+    transition: .25s ease;
+  }
+  .dye::after {
+    content: ""; position: absolute; inset: -7px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    transition: .25s ease;
+  }
+  .dye:hover { transform: scale(1.08); }
+  .dye.on { border-color: rgba(255,245,225,.9); transform: scale(1.12); }
+  .dye.on::after { border-color: rgba(255,245,225,.4); }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<header class="topbar">
+  <a class="back" href="../index.html">← 回封面</a>
+  <div class="progress">其三 · 扎染</div>
+</header>
+
+<main class="stage">
+  <div class="stage-head">
+    <h2>线扎住的地方</h2>
+    <p class="sub">
+      布上四个十字是扎紧的结。挑一种染料，往布上按——扎住的地方渗不进去，白就留在那里。
+    </p>
+  </div>
+
+  <div class="canvas-box">
+    <canvas id="cv"></canvas>
+  </div>
+
+  <div class="dyes" id="dyes"></div>
+
+  <p class="hint" id="hint">按住布面，染料会往里渗</p>
+
+  <div class="fact">
+    <b>白族扎染技艺</b>（云南大理），2006 年列入国家级非遗名录。用线把布扎、缝、缚、缀，
+    再投进板蓝根发酵的靛缸里反复浸染。<b>扎得越紧，蓝越进不去</b>——所以每块布的图案，
+    是扎线的人事先"藏"进去的。
+  </div>
+</main>
+
+<script src="../assets/app.js"></script>
+<script>
+(() => {
+  const W = 1000, H = 620;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const hint = document.getElementById("hint");
+
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  /* ---------- 布的范围 ---------- */
+  const PAD = 62;
+  const CL = PAD, CT = PAD, CR = W - PAD, CB = H - PAD;
+
+  /* ---------- 扎结点 ---------- */
+  const TIES = [
+    { x: 330, y: 250, r0: 27, n: 11 },
+    { x: 672, y: 214, r0: 22, n: 9 },
+    { x: 500, y: 428, r0: 31, n: 12 },
+    { x: 790, y: 430, r0: 19, n: 8 },
+  ];
+
+  /* ---------- 离屏图层 ---------- */
+  function mkLayer() {
+    const c = document.createElement("canvas");
+    c.width = W * dpr;
+    c.height = H * dpr;
+    const x = c.getContext("2d");
+    x.scale(dpr, dpr);
+    return { cv: c, ctx: x };
+  }
+
+  const cloth = mkLayer();   // 静态布纹
+  const dye = mkLayer();     // 染色层
+  const mask = mkLayer();    // 留白遮罩（白 = 可染，透明 = 留白）
+  const tmp = mkLayer();     // 临时合成
+
+  /* ---------- 画布纹 ---------- */
+  function paintCloth() {
+    const c = cloth.ctx;
+    c.clearRect(0, 0, W, H);
+
+    // 底
+    const g = c.createLinearGradient(CL, CT, CR, CB);
+    g.addColorStop(0, "#f4ecdc");
+    g.addColorStop(0.5, "#ece1cd");
+    g.addColorStop(1, "#e3d6be");
+    c.fillStyle = g;
+    c.fillRect(CL, CT, CR - CL, CB - CT);
+
+    // 经纬织纹
+    c.globalAlpha = 0.5;
+    for (let y = CT; y < CB; y += 4) {
+      c.fillStyle = y % 8 === 0 ? "rgba(180,164,136,.35)" : "rgba(255,252,244,.5)";
+      c.fillRect(CL, y, CR - CL, 1.4);
+    }
+    for (let x = CL; x < CR; x += 4) {
+      c.fillStyle = x % 8 === 0 ? "rgba(180,164,136,.22)" : "rgba(255,252,244,.3)";
+      c.fillRect(x, CT, 1.4, CB - CT);
+    }
+    c.globalAlpha = 1;
+
+    // 毛边
+    c.strokeStyle = "rgba(150,130,100,.5)";
+    c.lineWidth = 1.2;
+    c.strokeRect(CL + 0.5, CT + 0.5, CR - CL - 1, CB - CT - 1);
+
+    // 边缘磨旧
+    const v = c.createLinearGradient(0, CT, 0, CB);
+    v.addColorStop(0, "rgba(120,96,60,.14)");
+    v.addColorStop(0.12, "rgba(120,96,60,0)");
+    v.addColorStop(0.88, "rgba(120,96,60,0)");
+    v.addColorStop(1, "rgba(120,96,60,.14)");
+    c.fillStyle = v;
+    c.fillRect(CL, CT, CR - CL, CB - CT);
+  }
+
+  /* ---------- 留白遮罩 ---------- */
+  function paintMask() {
+    const m = mask.ctx;
+    m.clearRect(0, 0, W, H);
+
+    // 白 = 允许染色
+    m.globalCompositeOperation = "source-over";
+    m.fillStyle = "#fff";
+    m.fillRect(CL, CT, CR - CL, CB - CT);
+
+    // 挖掉：布外 + 扎结留白
+    m.globalCompositeOperation = "destination-out";
+    m.fillStyle = "#000";
+
+    // 布外四边
+    m.fillRect(0, 0, W, CT);
+    m.fillRect(0, CB, W, H - CB);
+    m.fillRect(0, 0, CL, H);
+    m.fillRect(CR, 0, W - CR, H);
+
+    // 每个扎结：中心圆 + 放射状褶皱留白
+    TIES.forEach((t) => {
+      m.beginPath();
+      m.arc(t.x, t.y, t.r0 * 0.92, 0, Math.PI * 2);
+      m.fill();
+
+      for (let i = 0; i < t.n; i++) {
+        const a = (i / t.n) * Math.PI * 2 + (t.x % 7) * 0.1;
+        const seg = 6;
+        for (let k = 0; k < seg; k++) {
+          const t0 = k / seg, t1 = (k + 1) / seg;
+          const ra = t.r0 * (0.85 + 1.75 * t0);
+          const rb = t.r0 * (0.85 + 1.75 * t1);
+          m.lineWidth = Math.max(1, 11 * (1 - t0 * 0.85));
+          m.lineCap = "round";
+          m.beginPath();
+          m.moveTo(t.x + Math.cos(a) * ra, t.y + Math.sin(a) * ra);
+          m.lineTo(t.x + Math.cos(a) * rb, t.y + Math.sin(a) * rb);
+          m.stroke();
+        }
+      }
+    });
+
+    m.globalCompositeOperation = "source-over";
+  }
+
+  /* ---------- 染料 ---------- */
+  const DYES = [
+    { name: "靛蓝", c: "#1c3f74" },
+    { name: "浅靛", c: "#3f6fa8" },
+    { name: "茜草", c: "#9d2a26" },
+    { name: "苏木", c: "#5a2a52" },
+    { name: "藤黄", c: "#c1902a" },
+    { name: "赭石", c: "#8a4a22" },
+  ];
+  let current = DYES[0];
+
+  /* ---------- 染色 ---------- */
+  function nearTie(x, y) {
+    return TIES.some((t) => Math.hypot(t.x - x, t.y - y) < t.r0 * 3.2);
+  }
+
+  function drawBlob(c, x, y, r, color, alpha) {
+    c.fillStyle = color;
+    c.globalAlpha = alpha;
+    const lobes = 6;
+    for (let i = 0; i < lobes; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.random() * r * 0.42;
+      const rr = r * (0.5 + Math.random() * 0.5);
+      c.beginPath();
+      c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rr, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  function stain(x, y, r, color) {
+    if (x < CL || x > CR || y < CT || y > CB) return;
+
+    if (nearTie(x, y)) {
+      // 靠近扎结：走遮罩裁剪，染不进去的地方自动留白
+      const t = tmp.ctx;
+      t.clearRect(0, 0, W, H);
+      drawBlob(t, x, y, r, color, 0.2);
+      t.globalCompositeOperation = "destination-in";
+      t.drawImage(mask.cv, 0, 0, W, H);
+      t.globalCompositeOperation = "source-over";
+      dye.ctx.drawImage(tmp.cv, 0, 0, W, H);
+    } else {
+      drawBlob(dye.ctx, x, y, r, color, 0.2);
+    }
+  }
+
+  /* ---------- 覆盖率 ---------- */
+  let coverage = 0;
+  let solved = false;
+
+  function measure() {
+    const sx = Math.round((CR - CL) / 22);
+    const sy = Math.round((CB - CT) / 22);
+    const img = dye.ctx.getImageData(0, 0, W * dpr, H * dpr).data;
+    let hit = 0, total = 0;
+
+    for (let j = 0; j < sy; j++) {
+      for (let i = 0; i < sx; i++) {
+        const px = Math.round((CL + ((CR - CL) * i) / sx) * dpr);
+        const py = Math.round((CT + ((CB - CT) * j) / sy) * dpr);
+        const idx = (py * Math.round(W * dpr) + px) * 4;
+        total++;
+        if (img[idx + 3] > 42) hit++;
+      }
+    }
+    return total ? hit / total : 0;
+  }
+
+  /* ---------- 主循环 ---------- */
+  let frameNo = 0;
+  function frame() {
+    frameNo++;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 桌面（深色木纹感）
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, "#1a1310");
+    bg.addColorStop(1, "#0d0908");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 布
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.55)";
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 8;
+    ctx.drawImage(cloth.cv, 0, 0, W, H);
+    ctx.restore();
+
+    // 染料（只染在布上）
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(dye.cv, 0, 0, W, H);
+    ctx.restore();
+
+    // 扎结的线
+    TIES.forEach((t) => {
+      ctx.save();
+      ctx.strokeStyle = "rgba(90,64,36,.45)";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      const r = t.r0 * 1.05;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(t.x - r, t.y);
+      ctx.lineTo(t.x + r, t.y);
+      ctx.moveTo(t.x, t.y - r);
+      ctx.lineTo(t.x, t.y + r);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 每 12 帧量一次覆盖率
+    if (!solved && frameNo % 12 === 0) {
+      coverage = measure();
+      const pct = Math.round(coverage * 100);
+      if (coverage >= 0.3) {
+        solved = true;
+        hint.textContent = "这匹布是你的了 · 扎结处留白共 " + TIES.length + " 处";
+        ShiYi.completeGame("tiedye", { delay: 800 });
+      } else if (coverage > 0.02) {
+        hint.textContent = "已染 " + pct + "% · 再往空白处按一按";
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 交互 ---------- */
+  let painting = false;
+  let lastPt = null;
+  let lastTime = 0;
+
+  function toLocal(e) {
+    const r = cv.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * W,
+      y: ((e.clientY - r.top) / r.height) * H,
+    };
+  }
+
+  function paint(x, y, force) {
+    const now = performance.now();
+    if (!force && now - lastTime < 34) return;
+    lastTime = now;
+
+    if (lastPt) {
+      const d = Math.hypot(x - lastPt.x, y - lastPt.y);
+      const steps = Math.max(1, Math.min(4, Math.round(d / 18)));
+      for (let i = 1; i <= steps; i++) {
+        stain(
+          lastPt.x + ((x - lastPt.x) * i) / steps,
+          lastPt.y + ((y - lastPt.y) * i) / steps,
+          26 + Math.random() * 8,
+          current.c
+        );
+      }
+    } else {
+      stain(x, y, 30, current.c);
+    }
+    lastPt = { x, y };
+  }
+
+  cv.addEventListener("pointerdown", (e) => {
+    painting = true;
+    lastPt = null;
+    cv.setPointerCapture(e.pointerId);
+    const p = toLocal(e);
+    paint(p.x, p.y, true);
+    ShiYi.AudioKit.noise(0.12, 0.04);
+  });
+
+  cv.addEventListener("pointermove", (e) => {
+    if (!painting) return;
+    const p = toLocal(e);
+    paint(p.x, p.y, false);
+  });
+
+  function stop() {
+    painting = false;
+    lastPt = null;
+  }
+  cv.addEventListener("pointerup", stop);
+  cv.addEventListener("pointercancel", stop);
+  cv.addEventListener("pointerleave", stop);
+
+  /* ---------- 染料选择 ---------- */
+  const bar = document.getElementById("dyes");
+  DYES.forEach((d, i) => {
+    const b = document.createElement("button");
+    b.className = "dye" + (i === 0 ? " on" : "");
+    b.style.background = d.c;
+    b.title = d.name;
+    b.setAttribute("aria-label", d.name);
+    b.onclick = () => {
+      current = d;
+      [...bar.children].forEach((c) => c.classList.remove("on"));
+      b.classList.add("on");
+      ShiYi.AudioKit.pluck(520 + i * 60, 0.35, 0.1);
+    };
+    bar.appendChild(b);
+  });
+
+  /* ---------- 启动 ---------- */
+  paintCloth();
+  paintMask();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

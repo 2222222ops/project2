@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b09">
+<title>醒狮 · 狮子不看路 | 拾遗</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .canvas-box canvas { cursor: default; }
+  .cam-row {
+    display: flex; align-items: center; gap: 14px; justify-content: center;
+    flex-wrap: wrap;
+  }
+  .cam-state {
+    font-size: 11.5px; letter-spacing: .1em;
+    color: rgba(242,233,216,.42);
+  }
+  .cam-state b { color: var(--gold-lt); font-weight: 500; }
+  #btnCam { padding: 10px 22px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<header class="topbar">
+  <a class="back" href="../index.html">← 回封面</a>
+  <div class="progress">其八 · 醒狮</div>
+</header>
+
+<main class="stage">
+  <div class="stage-head">
+    <h2>狮子不看路</h2>
+    <p class="sub">
+      站远一点，让上半身进画面。鼓一响，就用力挥动手臂——把它舞上去，够到那棵青。
+    </p>
+  </div>
+
+  <div class="canvas-box">
+    <canvas id="cv"></canvas>
+    <video id="cam" playsinline muted autoplay style="display:none"></video>
+  </div>
+
+  <div class="cam-row">
+    <button class="btn" id="btnCam">开启摄像头</button>
+    <span class="cam-state" id="camState">未授权 · 也可以直接用鼠标快速晃动</span>
+  </div>
+
+  <p class="hint" id="hint">挥起来</p>
+
+  <div class="fact">
+    <b>广东醒狮</b>，2006 年列入国家级非遗名录。一头狮两个人：狮头、狮尾，靠腰力和鼓点合上。
+    "<b>采青</b>"是醒狮的高潮——狮子要腾起来咬下高悬的生菜，取"生财"的意思。
+    鼓点急，狮子才起得高。
+  </div>
+</main>
+
+<script src="../assets/app.js"></script>
+<script>
+(() => {
+  const W = 1000, H = 620;
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const video = document.getElementById("cam");
+  const btnCam = document.getElementById("btnCam");
+  const camState = document.getElementById("camState");
+  const hint = document.getElementById("hint");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  /* ---------- 状态 ---------- */
+  const S = {
+    motion: 0,            // 0 ~ 1 动作幅度
+    camReady: false,
+    lionY: 500,
+    lionV: 0,
+    lettuceY: 196,
+    eaten: false,
+    eatenAt: 0,
+    solved: false,
+    drumPhase: 0,
+    t: 0,
+  };
+
+  const BASE_Y = 408;
+  const MAX_RISE = 226;
+
+  /* ---------- 运动检测 ---------- */
+  const SW = 48, SH = 36;
+  const small = document.createElement("canvas");
+  small.width = SW;
+  small.height = SH;
+  const sctx = small.getContext("2d", { willReadFrequently: true });
+  let prevData = null;
+
+  async function startCam() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: "user" },
+        audio: false,
+      });
+      video.srcObject = stream;
+      await video.play();
+      S.camReady = true;
+      btnCam.textContent = "摄像头已开";
+      btnCam.disabled = true;
+      camState.innerHTML = "很好 · <b>站起身，用整个手臂挥</b>";
+      hint.textContent = "让上半身进画面，然后挥";
+    } catch (err) {
+      btnCam.textContent = "重新尝试";
+      camState.innerHTML = "拿不到摄像头 · 检查浏览器权限，或<b>直接用鼠标快速晃动</b>";
+    }
+  }
+
+  btnCam.onclick = startCam;
+
+  function readMotion() {
+    if (S.camReady && video.readyState >= 2) {
+      sctx.save();
+      sctx.scale(-1, 1);              // 镜像，和用户对得上
+      sctx.drawImage(video, -SW, 0, SW, SH);
+      sctx.restore();
+
+      const cur = sctx.getImageData(0, 0, SW, SH).data;
+      if (prevData) {
+        let diff = 0;
+        for (let i = 0; i < cur.length; i += 4) {
+          diff += Math.abs(cur[i] - prevData[i]);
+        }
+        diff /= (SW * SH) * 255;
+        const norm = Math.min(diff * 7.5, 1);
+        S.motion += (norm - S.motion) * 0.22;
+      }
+      prevData = cur;
+    } else {
+      // 鼠标/触屏降级：靠移动速度
+      S.motion *= 0.94;
+    }
+  }
+
+  /* ---------- 鼓点 ---------- */
+  function beat(dt) {
+    S.drumPhase += dt * (0.8 + S.motion * 3.4);
+    if (S.drumPhase >= 1) {
+      S.drumPhase = 0;
+      if (S.motion > 0.12) {
+        ShiYi.AudioKit.drum(95, 0.26, 0.18 + S.motion * 0.42);
+      }
+    }
+  }
+
+  /* ---------- 画舞台 ---------- */
+  function drawStageBg() {
+    const g = ctx.createRadialGradient(500, 260, 80, 500, 320, 720);
+    g.addColorStop(0, "#3a1710");
+    g.addColorStop(0.45, "#25100b");
+    g.addColorStop(1, "#0c0605");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // 地面
+    const f = ctx.createLinearGradient(0, 462, 0, H);
+    f.addColorStop(0, "rgba(96,32,16,0)");
+    f.addColorStop(0.3, "rgba(78,24,12,.55)");
+    f.addColorStop(1, "rgba(26,9,5,.95)");
+    ctx.fillStyle = f;
+    ctx.fillRect(0, 462, W, H - 462);
+
+    // 两侧灯笼
+    [96, W - 96].forEach((lx) => {
+      const sway = Math.sin(S.t * 0.0016 + lx) * 3;
+      ctx.save();
+      ctx.translate(lx + sway, 58);
+      ctx.strokeStyle = "rgba(200,66,47,.35)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -58);
+      ctx.lineTo(0, 0);
+      ctx.stroke();
+
+      const lg2 = ctx.createRadialGradient(-6, -4, 2, 0, 0, 26);
+      lg2.addColorStop(0, "#e2603f");
+      lg2.addColorStop(1, "#9c2115");
+      ctx.beginPath();
+      ctx.ellipse(0, 20, 20, 24, 0, 0, Math.PI * 2);
+      ctx.fillStyle = lg2;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(232,200,106,.5)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, 44);
+      ctx.lineTo(0, 56);
+      ctx.strokeStyle = "#c9a227";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 光斑
+    const spot = ctx.createRadialGradient(500, 200, 20, 500, 300, 420);
+    spot.addColorStop(0, `rgba(255,190,110,${0.1 + S.motion * 0.1})`);
+    spot.addColorStop(1, "rgba(255,190,110,0)");
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /* ---------- 青（生菜 + 红包） ---------- */
+  function drawLettuce() {
+    const y = S.eaten ? S.lettuceY + (performance.now() - S.eatenAt) * 0.28 : S.lettuceY;
+    if (y > H + 100) return;
+
+    // 吊绳
+    ctx.strokeStyle = "rgba(220,60,40,.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(500, 0);
+    ctx.lineTo(500, y - 60);
+    ctx.stroke();
+
+    // 红包：系在生菜上方，要完整露出来
+    const rx = 480, ry = y - 62, rw = 40, rh = 44;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(rx, ry, rw, rh, 4) : ctx.rect(rx, ry, rw, rh);
+    const rg = ctx.createLinearGradient(rx, ry, rx + rw, ry + rh);
+    rg.addColorStop(0, "#d3311f");
+    rg.addColorStop(1, "#a81b12");
+    ctx.fillStyle = rg;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(232,200,106,.55)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 金线压口 + 福字
+    ctx.beginPath();
+    ctx.moveTo(rx + 4, ry + 13);
+    ctx.lineTo(rx + rw - 4, ry + 13);
+    ctx.strokeStyle = "rgba(232,200,106,.45)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = "rgba(232,200,106,.85)";
+    ctx.font = "15px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = "center";
+    ctx.fillText("福", rx + rw / 2, ry + 33);
+
+    // 吊绳接到红包顶
+    ctx.beginPath();
+    ctx.moveTo(500, ry - 2);
+    ctx.lineTo(500, y - 26);
+    ctx.strokeStyle = "rgba(220,60,40,.45)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // 生菜
+    ctx.save();
+    ctx.translate(500, y + 14);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const r = 28 + Math.sin(i * 2.3) * 9;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.5, r * 0.62, 0, Math.PI * 2);
+      ctx.fillStyle = i % 2 ? "#3f7d3a" : "#4f9a46";
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.fillStyle = "#5aa851";
+    ctx.fill();
+    ctx.restore();
+
+    // 光晕
+    const lg = ctx.createRadialGradient(500, y, 4, 500, y, 70);
+    lg.addColorStop(0, "rgba(232,200,106,.22)");
+    lg.addColorStop(1, "rgba(232,200,106,0)");
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.arc(500, y, 70, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* ---------- 狮头 ---------- */
+  function drawLion() {
+    const x = 500;
+    const y = S.lionY;
+    const SZ = 128;
+    const open = 0.28 + S.motion * 0.58;   // 张嘴幅度
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // 地面投影：越高越淡越小
+    const sh = Math.max(0.1, 1 - (BASE_Y - y) / 340);
+    ctx.save();
+    ctx.globalAlpha = 0.45 * sh;
+    ctx.beginPath();
+    ctx.ellipse(0, BASE_Y - y + 96, 128 * sh, 20 * sh, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#000";
+    ctx.fill();
+    ctx.restore();
+
+    // 随动作轻微摇摆
+    ctx.rotate(Math.sin(S.t * 0.0028) * 0.02 * (1 + S.motion));
+
+    /* --- 绒毛圈 --- */
+    for (let i = 0; i < 30; i++) {
+      const a = (i / 30) * Math.PI * 2;
+      const wob = Math.sin(S.t * 0.0045 + i * 0.8) * 5;
+      const r = SZ * 0.94 + wob;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r, Math.sin(a) * r * 0.86, SZ * 0.145, 0, Math.PI * 2);
+      ctx.fillStyle = i % 2 ? "#dfb046" : "#cb9c36";
+      ctx.fill();
+    }
+
+    /* --- 脸 --- */
+    ctx.beginPath();
+    ctx.ellipse(0, 0, SZ * 0.82, SZ * 0.76, 0, 0, Math.PI * 2);
+    const fgr = ctx.createRadialGradient(-SZ * 0.22, -SZ * 0.3, SZ * 0.1, 0, 0, SZ * 1.05);
+    fgr.addColorStop(0, "#f26340");
+    fgr.addColorStop(0.55, "#d13a1d");
+    fgr.addColorStop(1, "#96200e");
+    ctx.fillStyle = fgr;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(46,12,4,.8)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    /* --- 独角 --- */
+    ctx.beginPath();
+    ctx.moveTo(-SZ * 0.15, -SZ * 0.66);
+    ctx.quadraticCurveTo(0, -SZ * 1.42, SZ * 0.15, -SZ * 0.66);
+    ctx.closePath();
+    const ug = ctx.createLinearGradient(0, -SZ * 1.4, 0, -SZ * 0.66);
+    ug.addColorStop(0, "#f4dc9a");
+    ug.addColorStop(1, "#c99a2e");
+    ctx.fillStyle = ug;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(70,42,6,.75)";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    /* --- 火焰眉 --- */
+    [-1, 1].forEach((sd) => {
+      ctx.beginPath();
+      ctx.moveTo(sd * SZ * 0.62, -SZ * 0.44);
+      ctx.quadraticCurveTo(sd * SZ * 0.34, -SZ * 0.56, sd * SZ * 0.1, -SZ * 0.36);
+      ctx.strokeStyle = "#e8c86a";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(sd * SZ * 0.62, -SZ * 0.44);
+      ctx.quadraticCurveTo(sd * SZ * 0.34, -SZ * 0.56, sd * SZ * 0.1, -SZ * 0.36);
+      ctx.strokeStyle = "rgba(60,30,8,.35)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+
+    /* --- 眼睛（凸出的球） --- */
+    const look = Math.min(1, Math.max(0, (BASE_Y - S.lettuceY) / 300));
+    [-1, 1].forEach((sd) => {
+      // 眼眶
+      ctx.beginPath();
+      ctx.ellipse(sd * SZ * 0.34, -SZ * 0.14, SZ * 0.2, SZ * 0.18, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#8d7540";
+      ctx.fill();
+
+      // 眼白
+      ctx.beginPath();
+      ctx.ellipse(sd * SZ * 0.34, -SZ * 0.16, SZ * 0.185, SZ * 0.165, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#fdf6e4";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(46,12,4,.7)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 瞳孔：始终看向"青"
+      ctx.beginPath();
+      ctx.arc(
+        sd * SZ * 0.34,
+        -SZ * 0.16 - look * SZ * 0.06,
+        SZ * 0.095,
+        0, Math.PI * 2
+      );
+      ctx.fillStyle = "#170a04";
+      ctx.fill();
+
+      // 高光
+      ctx.beginPath();
+      ctx.arc(sd * SZ * 0.31, -SZ * 0.2, SZ * 0.03, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,.85)";
+      ctx.fill();
+    });
+
+    /* --- 鼻 --- */
+    ctx.beginPath();
+    ctx.moveTo(-SZ * 0.1, SZ * 0.02);
+    ctx.quadraticCurveTo(0, -SZ * 0.07, SZ * 0.1, SZ * 0.02);
+    ctx.quadraticCurveTo(0, SZ * 0.12, -SZ * 0.1, SZ * 0.02);
+    ctx.closePath();
+    ctx.fillStyle = "#e8c86a";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(70,42,6,.6)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    /* --- 嘴 --- */
+    const my = SZ * 0.3;
+    const jaw = my + 16 + open * 54;
+    ctx.beginPath();
+    ctx.moveTo(-SZ * 0.54, my);
+    ctx.quadraticCurveTo(0, my - 8, SZ * 0.54, my);
+    ctx.quadraticCurveTo(SZ * 0.46, jaw - 6, 0, jaw);
+    ctx.quadraticCurveTo(-SZ * 0.46, jaw - 6, -SZ * 0.54, my);
+    ctx.closePath();
+
+    const mg = ctx.createLinearGradient(0, my, 0, jaw);
+    mg.addColorStop(0, "#5c1105");
+    mg.addColorStop(1, "#310703");
+    ctx.fillStyle = mg;
+    ctx.fill();
+    ctx.strokeStyle = "#e8c86a";
+    ctx.lineWidth = 3.4;
+    ctx.stroke();
+
+    // 上唇金边
+    ctx.beginPath();
+    ctx.moveTo(-SZ * 0.54, my);
+    ctx.quadraticCurveTo(0, my - 8, SZ * 0.54, my);
+    ctx.strokeStyle = "#f0d488";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // 牙
+    if (open > 0.42) {
+      ctx.fillStyle = "#f8f1e0";
+      for (let i = -3; i <= 3; i++) {
+        const tx = i * SZ * 0.15;
+        ctx.beginPath();
+        ctx.moveTo(tx - 7, my + 5);
+        ctx.lineTo(tx, my + 5 + 13);
+        ctx.lineTo(tx + 7, my + 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // 舌
+    if (open > 0.6) {
+      ctx.beginPath();
+      ctx.ellipse(0, jaw - 14, SZ * 0.22, SZ * 0.09, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#c4392a";
+      ctx.fill();
+    }
+
+    /* --- 下颚绒球 --- */
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.arc(i * SZ * 0.16, jaw + 8, SZ * 0.075, 0, Math.PI * 2);
+      ctx.fillStyle = "#dfb046";
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  /* ---------- 运动指示 ---------- */
+  function drawMeter() {
+    const x = 54, y = 84, w = 14, h = 290;
+    const font = getComputedStyle(document.body).fontFamily;
+    ctx.save();
+
+    // 底槽：要能看见，否则玩家不知道有这条
+    ctx.fillStyle = "rgba(242,233,216,.16)";
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(232,200,106,.35)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+
+    // 刻度
+    ctx.strokeStyle = "rgba(242,233,216,.14)";
+    for (let i = 1; i < 5; i++) {
+      ctx.beginPath();
+      ctx.moveTo(x + w + 2, y + (h / 5) * i);
+      ctx.lineTo(x + w + 7, y + (h / 5) * i);
+      ctx.stroke();
+    }
+
+    // 当前幅度
+    const fh = Math.max(0, h * S.motion);
+    if (fh > 1) {
+      const g = ctx.createLinearGradient(0, y + h, 0, y);
+      g.addColorStop(0, "rgba(232,200,106,.9)");
+      g.addColorStop(0.6, "rgba(244,166,72,.95)");
+      g.addColorStop(1, "rgba(255,96,48,.98)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x + 1, y + h - fh, w - 2, fh);
+    }
+
+    // 标签 + 数值
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(242,233,216,.5)";
+    ctx.font = "11px " + font;
+    ctx.fillText("力度", x - 2, y - 12);
+
+    ctx.fillStyle = S.motion > 0.5 ? "rgba(255,150,90,.95)" : "rgba(242,233,216,.42)";
+    ctx.font = "10px " + font;
+    ctx.fillText(Math.round(S.motion * 100) + "%", x + w + 10, y + h - fh + 4);
+    ctx.restore();
+  }
+
+  /* ---------- 摄像头小窗 ---------- */
+  function drawCamPreview() {
+    if (!S.camReady) return;
+    const pw = 176, ph = 132;
+    const px = W - pw - 28, py = H - ph - 28;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(px, py, pw, ph);
+    ctx.clip();
+    ctx.translate(px + pw, py);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, pw, ph);
+    ctx.restore();
+
+    ctx.strokeStyle = "rgba(232,200,106,.45)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+
+    ctx.fillStyle = "rgba(242,233,216,.45)";
+    ctx.font = "10px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = "left";
+    ctx.fillText("你", px + 8, py + 16);
+  }
+
+  /* ---------- 主循环 ---------- */
+  let last = performance.now();
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    S.t = now;
+
+    readMotion();
+    beat(dt);
+
+    // 狮子被"提"起来：弹簧跟随
+    const target = S.eaten
+      ? BASE_Y
+      : BASE_Y - S.motion * MAX_RISE;
+    const force = (target - S.lionY) * 0.16;
+    S.lionV += force;
+    S.lionV *= 0.84;
+    S.lionY += S.lionV;
+
+    // 采青判定
+    if (!S.eaten && S.lionY - 95 < S.lettuceY + 20) {
+      S.eaten = true;
+      S.eatenAt = now;
+      ShiYi.AudioKit.gong(1.9, 0.4);
+      ShiYi.AudioKit.drum(80, 0.4, 0.5);
+      hint.textContent = "采到了！";
+      setTimeout(() => {
+        if (!S.solved) {
+          S.solved = true;
+          ShiYi.completeGame("lion", { delay: 600 });
+        }
+      }, 500);
+    }
+
+    drawStageBg();
+    drawLettuce();
+    drawLion();
+    drawMeter();
+    drawCamPreview();
+
+    if (!S.solved) {
+      if (!S.camReady) {
+        // 降级提示已在 DOM 上
+      } else if (S.motion < 0.1) {
+        hint.textContent = "动作太小 · 站起来，手臂划大圈";
+      } else if (S.motion < 0.35) {
+        hint.textContent = "再猛一点";
+      } else {
+        hint.textContent = "就是这个劲 · 别停";
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 无摄像头：鼠标晃动降级 ---------- */
+  let lastP = null;
+  cv.addEventListener("pointermove", (e) => {
+    if (S.camReady) return;
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    if (lastP) {
+      const d = Math.hypot(x - lastP.x, y - lastP.y);
+      S.motion = Math.min(1, S.motion + d * 3.2);
+    }
+    lastP = { x, y };
+  });
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
