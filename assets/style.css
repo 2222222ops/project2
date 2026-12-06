@@ -441,4 +441,22 @@ body {
   .hero { padding-top: 44px; }
   .card { min-height: 0; }
   .card h3 { font-size: 23px; }
+
+  /* 完成提示：窄屏别让文字被挤成竖排 */
+  .done-toast {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    transform: translateY(120%);
+    max-width: none;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 12px 14px;
+    align-items: flex-start;
+  }
+  .done-toast.show { transform: translateY(0); }
+  .done-toast .mark { font-size: 18px; line-height: 1.3; }
+  .done-toast .txt { flex: 1 1 auto; min-width: 0; font-size: 12px; }
+  .done-toast .txt small { font-size: 10.5px; }
+  .done-toast a { flex: 0 0 100%; text-align: right; font-size: 11px; }
 }

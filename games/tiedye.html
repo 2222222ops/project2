@@ -4,32 +4,159 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100b09">
-<title>扎染 · 线扎住的地方 | 拾遗</title>
+<title>扎染 · 一线一世界 | 拾遗</title>
 <link rel="stylesheet" href="../assets/style.css">
 <style>
   .canvas-box canvas { cursor: crosshair; }
-  .dyes {
-    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
-    margin-top: 4px;
+  #hint { min-height: 1.1em; }
+
+  .bar {
+    display: flex; flex-wrap: wrap; gap: 7px; justify-content: center;
+    padding: 0 16px; max-width: 880px;
   }
+  .bar button {
+    appearance: none;
+    border: 1px solid rgba(201, 162, 39, 0.26);
+    background: rgba(201, 162, 39, 0.05);
+    color: rgba(242, 233, 216, 0.64);
+    font-family: var(--serif);
+    font-size: 13.5px; letter-spacing: 0.08em;
+    padding: 7px 13px 6px; border-radius: 2px;
+    cursor: pointer; transition: 0.2s ease; line-height: 1.25;
+  }
+  .bar button small {
+    display: block; font-family: var(--sans); font-size: 9px;
+    letter-spacing: 0.12em; opacity: 0.55; margin-top: 2px;
+  }
+  .bar button:hover { border-color: rgba(201, 162, 39, 0.6); color: var(--gold-lt); }
+  .bar button.on {
+    border-color: var(--gold);
+    background: rgba(201, 162, 39, 0.16);
+    color: var(--gold-lt);
+    box-shadow: 0 0 16px rgba(201, 162, 39, 0.14);
+  }
+  #modes { margin-bottom: 9px; }
+  #modes button { letter-spacing: 0.14em; font-size: 14px; padding: 8px 18px 7px; }
+  body[data-mode="free"] #tabs { display: none; }
+
+  .dyes { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
   .dye {
-    width: 46px; height: 46px; border-radius: 50%;
-    border: 2px solid rgba(242,233,216,.2);
-    cursor: pointer; position: relative;
-    transition: .25s ease;
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 2px solid rgba(242, 233, 216, 0.18);
+    cursor: pointer; position: relative; transition: 0.22s ease;
   }
   .dye::after {
-    content: ""; position: absolute; inset: -7px;
-    border-radius: 50%;
-    border: 1px solid transparent;
-    transition: .25s ease;
+    content: ""; position: absolute; inset: -6px;
+    border-radius: 50%; border: 1px solid transparent; transition: 0.22s ease;
   }
   .dye:hover { transform: scale(1.08); }
-  .dye.on { border-color: rgba(255,245,225,.9); transform: scale(1.12); }
-  .dye.on::after { border-color: rgba(255,245,225,.4); }
+  .dye.on { border-color: rgba(255, 245, 225, 0.92); transform: scale(1.1); }
+  .dye.on::after { border-color: rgba(255, 245, 225, 0.36); }
+
+  .plans { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .plan {
+    appearance: none; display: flex; align-items: center; gap: 7px;
+    border: 1px solid rgba(242, 233, 216, 0.14);
+    background: rgba(242, 233, 216, 0.03);
+    color: rgba(242, 233, 216, 0.56);
+    font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.1em;
+    padding: 6px 11px 6px 7px; border-radius: 2px; cursor: pointer;
+    transition: 0.2s ease;
+  }
+  .plan:hover { border-color: rgba(201, 162, 39, 0.5); color: var(--gold-lt); }
+  .plan.on { border-color: rgba(201, 162, 39, 0.75); color: var(--gold-lt); background: rgba(201, 162, 39, 0.1); }
+  .plan i { display: flex; }
+  .plan i b {
+    display: block; width: 11px; height: 11px; border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.35);
+  }
+  .plan i b + b { margin-left: -3px; }
+
+  /* 下缸的法子：整幅泡、半幅蘸、中间点染 */
+  .regions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .regions button {
+    appearance: none; border: 1px solid rgba(242, 233, 216, 0.13);
+    background: rgba(242, 233, 216, 0.03); color: rgba(242, 233, 216, 0.5);
+    font-family: var(--sans); font-size: 10px; letter-spacing: 0.12em;
+    padding: 5px 11px; border-radius: 2px; cursor: pointer; transition: 0.2s ease;
+  }
+  .regions button:hover { border-color: rgba(201, 162, 39, 0.45); color: var(--gold-lt); }
+  .regions button.on {
+    border-color: rgba(201, 162, 39, 0.72); color: var(--gold-lt);
+    background: rgba(201, 162, 39, 0.12);
+  }
+
+  /* 布上的色 + 缸里的色 = 出来的色 */
+  .mixbar {
+    display: flex; align-items: center; gap: 8px; justify-content: center;
+    font-family: var(--sans); font-size: 9.5px; letter-spacing: 0.16em;
+    color: rgba(242, 233, 216, 0.34); min-height: 26px;
+  }
+  .mixbar s { display: block; width: 20px; height: 20px; border-radius: 1px; border: 1px solid rgba(0, 0, 0, 0.4); }
+  .mixbar s.void {
+    background-image: linear-gradient(45deg, rgba(255, 246, 230, 0.1) 25%, transparent 25%, transparent 75%, rgba(255, 246, 230, 0.1) 75%);
+    background-size: 7px 7px; background-color: transparent;
+  }
+  .mixbar em { font-style: normal; opacity: 0.55; }
+  .mixbar b { color: var(--gold-lt); font-weight: 500; letter-spacing: 0.08em; }
+
+  .acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .acts .btn { font-size: 14px; letter-spacing: 0.12em; padding: 11px 24px; min-width: 132px; }
+
+  .only-tie, .only-dye, .only-done, .only-round2 { display: none; }
+  body[data-phase="tie"] .only-tie { display: flex; }
+  body[data-phase="dye"] .only-dye { display: flex; }
+  body[data-phase="done"] .only-done { display: block; }
+  body[data-phase="done"] .only-done.only-round2 { display: none; }
+  body[data-phase="done"][data-done="1"] .only-done.only-round2 { display: block; }
+
+  .stat {
+    display: flex; align-items: center; gap: 14px;
+    font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.14em;
+    color: rgba(242, 233, 216, 0.4); font-variant-numeric: tabular-nums;
+  }
+  .stat b { color: var(--gold-lt); font-weight: 600; }
+
+  .result {
+    width: min(680px, 92%); margin: 0 auto;
+    border: 1px solid rgba(201, 162, 39, 0.28);
+    background: linear-gradient(180deg, rgba(201, 162, 39, 0.08), rgba(201, 162, 39, 0.02));
+    padding: 18px 22px 16px; text-align: center;
+    animation: fadeUp 0.7s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  .result .kicker {
+    font-family: var(--sans); font-size: 9.5px; letter-spacing: 0.3em;
+    color: rgba(242, 233, 216, 0.35); margin-bottom: 8px;
+  }
+  .result h3 {
+    font-family: var(--serif); font-weight: 400;
+    font-size: clamp(21px, 3.4vw, 28px);
+    letter-spacing: 0.22em; color: var(--gold-lt); margin-bottom: 10px;
+  }
+  .result p {
+    font-size: 12.5px; line-height: 1.9; letter-spacing: 0.04em;
+    color: rgba(242, 233, 216, 0.62);
+  }
+
+  @media (max-width: 560px) {
+    .bar { gap: 5px; }
+    .bar button { font-size: 12.5px; padding: 6px 10px 5px; }
+    .bar button small { font-size: 8.5px; }
+    .dyes { gap: 6px; padding: 0 8px; }
+    .dye { width: 29px; height: 29px; }
+    .dye::after { inset: -4px; }
+    .plan { font-size: 9.5px; padding: 5px 8px 5px 5px; }
+    .regions button { font-size: 9px; padding: 4px 8px; letter-spacing: 0.08em; }
+    .mixbar { font-size: 9px; gap: 6px; }
+    .acts .btn { min-width: 116px; padding: 10px 16px; font-size: 13px; }
+  }
 </style>
 </head>
-<body>
+<body data-phase="tie">
 
 <div class="grain"></div>
 
@@ -40,367 +167,2331 @@
 
 <main class="stage">
   <div class="stage-head">
-    <h2>线扎住的地方</h2>
-    <p class="sub">
-      布上四个十字是扎紧的结。挑一种染料，往布上按——扎住的地方渗不进去，白就留在那里。
+    <h2>一线一世界</h2>
+    <p class="sub" id="sub">
+      布上怎么扎，你自己定：照老花稿缝，或者随手画圈、画线。
+      线一抽，布缩成疙瘩——拆开才知道扎出了什么。
+      染的时候可以一缸一缸往上叠，蓝上叠黄转绿，半幅蘸红转紫。
     </p>
   </div>
+
+  <div class="bar only-tie" id="modes"></div>
+  <div class="bar only-tie" id="tabs"></div>
 
   <div class="canvas-box">
     <canvas id="cv"></canvas>
   </div>
 
-  <div class="dyes" id="dyes"></div>
+  <div class="dyes only-dye" id="dyes"></div>
+  <div class="mixbar only-dye" id="mixbar"></div>
+  <div class="regions only-dye" id="regions"></div>
+  <div class="plans only-dye" id="plans"></div>
 
-  <p class="hint" id="hint">按住布面，染料会往里渗</p>
+  <div class="result only-done" id="result">
+    <div class="kicker">这方巾</div>
+    <h3 id="rName">—</h3>
+    <p id="rNote">—</p>
+  </div>
+
+  <div class="acts" id="acts">
+    <button class="btn only-tie" id="actUndo">挑掉最后一处</button>
+    <button class="btn solid only-tie" id="actToDye">缝好了 · 送去染</button>
+    <button class="btn solid only-dye" id="actDip">浸进染缸</button>
+    <button class="btn only-dye" id="actUntie">挑线，看看</button>
+    <button class="btn only-done only-round2" id="actAgain">再缝一轮</button>
+    <button class="btn only-done" id="actReset">重来一方</button>
+  </div>
+
+  <div class="stat" id="stat"></div>
+  <p class="hint" id="hint"></p>
 
   <div class="fact">
-    <b>白族扎染技艺</b>（云南大理），2006 年列入国家级非遗名录。用线把布扎、缝、缚、缀，
-    再投进板蓝根发酵的靛缸里反复浸染。<b>扎得越紧，蓝越进不去</b>——所以每块布的图案，
-    是扎线的人事先"藏"进去的。
+    <b>白族扎染技艺</b>（云南大理周城），2006 年列入国家级非遗名录。工艺是
+    <b>设计图案 → 蜡纸刷印花稿 → 扎花 → 浸染 → 拆线 → 漂洗</b>。扎花以缝为主、缝扎结合，
+    有单针扎、多针扎、包扎、裹扎、捆扎、绞扎等扎法。缝完把线头抽紧，布缩成一串串<b>疙瘩</b>，
+    民间就叫「疙瘩染」。<br>
+    扎好后投进板蓝根加石灰发酵的靛缸，反复浸染、揉搓、提出拧干。
+    <b>刚出缸的布不是蓝的，是黄绿色的</b>——要在空气里氧化一阵才转成靛蓝，浸几遍定多深。
+    一缸一色，颜色还能往上套：<b>蓝上叠黄转绿，蓝上叠红转紫</b>，紫上再点一团栀子，就是暖紫。
+    染缸不只靛蓝一口——茜草出红、栀子出黄、苏木出紫、五倍子加铁出黑，
+    半幅按进这缸、半幅按进那缸，两色在交界处互相渗，是最见功夫的地方。
+    最后挑开疙瘩、漂洗、碾平：扎紧没吃到色的地方露出白，是「花」，其余成深色，是「地」。<br>
+    几种老技法各有各的扎法：<b>缝扎</b>沿圆缝一圈抽紧，布在圈上聚成十几道褶，展开就是放射的
+    <b>十二瓣、十六瓣花</b>；<b>包扎</b>裹一颗石子或瓶盖，线一圈圈勒紧，出来是<b>同心圆</b>；
+    <b>折扎</b>把布来回折扇、隔几道扎住，展开是一排排叠着的<b>鱼鳞纹</b>；
+    <b>撮扎</b>随手把布撮起来一扎，形状每次都不一样，叫<b>云纹</b>。
+    缝的线和出来的花，从来不是一回事——这就是扎染。
   </div>
 </main>
 
 <script src="../assets/app.js"></script>
 <script>
 (() => {
-  const W = 1000, H = 620;
+  /* ============================================================
+     一、画布与布局
+     ============================================================ */
+  const NARROW = window.innerWidth < 720;
+  const W = NARROW ? 660 : 940;
+  const H = NARROW ? 700 : 720;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const TAU = Math.PI * 2;
 
   const cv = document.getElementById("cv");
   const ctx = cv.getContext("2d");
-  const hint = document.getElementById("hint");
-
   cv.width = W * dpr;
   cv.height = H * dpr;
   ctx.scale(dpr, dpr);
 
-  /* ---------- 布的范围 ---------- */
-  const PAD = 62;
-  const CL = PAD, CT = PAD, CR = W - PAD, CB = H - PAD;
+  const S = NARROW ? 540 : 600;
+  const CL = (W - S) / 2, CT = (H - S) / 2;
+  const CR = CL + S, CB = CT + S;
+  const CX = (CL + CR) / 2, CY = (CT + CB) / 2;
 
-  /* ---------- 扎结点 ---------- */
-  const TIES = [
-    { x: 330, y: 250, r0: 27, n: 11 },
-    { x: 672, y: 214, r0: 22, n: 9 },
-    { x: 500, y: 428, r0: 31, n: 12 },
-    { x: 790, y: 430, r0: 19, n: 8 },
-  ];
-
-  /* ---------- 离屏图层 ---------- */
+  /* ============================================================
+     二、离屏层
+     ============================================================ */
   function mkLayer() {
     const c = document.createElement("canvas");
-    c.width = W * dpr;
-    c.height = H * dpr;
+    c.width = W * dpr; c.height = H * dpr;
     const x = c.getContext("2d");
     x.scale(dpr, dpr);
     return { cv: c, ctx: x };
   }
+  const cloth = mkLayer();   // 白布：经纬 + 卷边
+  const dye = mkLayer();     // 已定色的染层（拆线后含白花）
+  const weft = mkLayer();    // 纱线纹理
+  const mottle = mkLayer();  // 染液的深浅斑驳
+  const knotL = mkLayer();   // 疙瘩与布褶（只存明暗，合成时 multiply，跟着染色走）
+  const holeL = mkLayer();   // 白花（先在整层上画实，再整层模糊合入，边才化得开）
 
-  const cloth = mkLayer();   // 静态布纹
-  const dye = mkLayer();     // 染色层
-  const mask = mkLayer();    // 留白遮罩（白 = 可染，透明 = 留白）
-  const tmp = mkLayer();     // 临时合成
+  /* ============================================================
+     三、工具
+     ============================================================ */
+  function pseudo(s, i) {
+    const v = Math.sin(s * 12.9898 + i * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  }
+  function mixHex(a, b, t) {
+    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    const r = Math.round(((pa >> 16) & 255) * (1 - t) + ((pb >> 16) & 255) * t);
+    const g = Math.round(((pa >> 8) & 255) * (1 - t) + ((pb >> 8) & 255) * t);
+    const bl = Math.round((pa & 255) * (1 - t) + (pb & 255) * t);
+    return `rgb(${r},${g},${bl})`;
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
-  /* ---------- 画布纹 ---------- */
+  /* 按弧长均匀重采样 */
+  function resample(P, n, closed) {
+    const Q = P.slice();
+    if (closed) Q.push(P[0]);
+    const L = [0];
+    for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+    const total = L[L.length - 1];
+    const out = [];
+    const den = closed ? n : n - 1;
+    for (let k = 0; k < n; k++) {
+      const d = (k / den) * total;
+      let i = 1;
+      while (i < L.length - 1 && L[i] < d) i++;
+      const t = (d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]);
+      out.push([
+        Q[i - 1][0] + (Q[i][0] - Q[i - 1][0]) * t,
+        Q[i - 1][1] + (Q[i][1] - Q[i - 1][1]) * t,
+      ]);
+    }
+    return out;
+  }
+
+  /* ============================================================
+     四、五种扎法
+     缝的线 → 抽紧 → 拆开出来的花，两件事分开算。
+     这就是扎染的「藏」：你缝的东西，不是最后看到的东西。
+     ============================================================ */
+  const PATTERNS = [
+    {
+      id: "scale", name: "鱼鳞纹", sub: "折扎 · 一排叠一排",
+      closed: false, kind: "fill",
+      slots: [
+        { fx: 0.5, fy: 0.345, hw: 0.450, hh: 0.150 },
+        { fx: 0.5, fy: 0.500, hw: 0.450, hh: 0.150 },
+        { fx: 0.5, fy: 0.655, hw: 0.450, hh: 0.150 },
+      ],
+      note: "布来回折成扇，隔几道扎紧。展开是一排叠一排的鳞，越往布边越密。",
+      // 缝的是一条横线，略微波浪——这就是扎那道线
+      sew(n) {
+        const a = [];
+        for (let i = 0; i <= n; i++) {
+          const t = i / n;
+          a.push([-1 + 2 * t, Math.sin(t * Math.PI * 2.4) * 0.26]);
+        }
+        return a;
+      },
+      // 缝一道，出一排鳞。缝三道，三排错着叠下来
+      hole(c, u, w = 1) {
+        const hw = u.hw * w, hh = u.hh * w;
+        const r = hh * 0.63;
+        for (let k = -3; k <= 3; k++) {
+          const cx0 = u.cx + k * r * 1.68 + (pseudo(u.seed, k + 3) - 0.5) * r * 0.12;
+          if (Math.abs(cx0 - u.cx) > hw * 1.06) continue;
+          const rr = r * (0.88 + pseudo(u.seed, k + 30) * 0.22);
+          const cy0 = u.cy + (pseudo(u.seed, k + 60) - 0.5) * hh * 0.12;
+          c.beginPath();
+          c.arc(cx0, cy0, rr, Math.PI * 1.0, TAU * 1.0, false);
+          c.closePath();
+          c.fill();
+        }
+      },
+    },
+    {
+      id: "flower12", kind: "fill", name: "十二瓣花", sub: "缝扎 · 缝一圈抽紧",
+      closed: true,
+      slots: [
+        { fx: 0.500, fy: 0.500, hw: 0.185, hh: 0.185 },
+        { fx: 0.238, fy: 0.248, hw: 0.112, hh: 0.112 },
+        { fx: 0.762, fy: 0.248, hw: 0.112, hh: 0.112 },
+        { fx: 0.238, fy: 0.752, hw: 0.112, hh: 0.112 },
+        { fx: 0.762, fy: 0.752, hw: 0.112, hh: 0.112 },
+      ],
+      note: "沿圆缝一整圈，线头一抽，布就在圈上聚成十几道褶。褶尖吃不到色，展开就是放射的花瓣。",
+      sew(n) {
+        const a = [];
+        for (let i = 0; i < n; i++) {
+          const th = (i / n) * TAU;
+          const r = 1 + 0.03 * Math.sin(th * 7);
+          a.push([Math.cos(th) * r, Math.sin(th) * r]);
+        }
+        return a;
+      },
+      hole(c, u, w = 1) { petals(c, u, 12, 0.21, 0.70, w); },
+    },
+    {
+      id: "circle", kind: "fill", name: "圆形", sub: "包扎 · 裹一颗石子",
+      closed: true,
+      slots: [
+        { fx: 0.500, fy: 0.480, hw: 0.180, hh: 0.180 },
+        { fx: 0.235, fy: 0.250, hw: 0.115, hh: 0.115 },
+        { fx: 0.765, fy: 0.250, hw: 0.115, hh: 0.115 },
+        { fx: 0.235, fy: 0.735, hw: 0.115, hh: 0.115 },
+        { fx: 0.765, fy: 0.735, hw: 0.115, hh: 0.115 },
+      ],
+      note: "裹一颗石子或瓶盖，线一圈圈勒紧。中心勒得最死，一点色都进不去，外围被挤出几道细环。",
+      sew(n) {
+        const a = [];
+        for (let i = 0; i < n; i++) {
+          const th = (i / n) * TAU;
+          a.push([Math.cos(th) * 0.92, Math.sin(th) * 0.92]);
+        }
+        return a;
+      },
+      hole(c, u, w = 1) {
+        const R = Math.min(u.hw, u.hh) * w;
+        const blob = (rr, sd, amp) => {
+          c.beginPath();
+          for (let i = 0; i <= 96; i++) {
+            const a = (i / 96) * TAU;
+            const k = 1 + amp * Math.sin(a * 7 + u.seed * sd) + amp * 0.7 * Math.sin(a * 13 - u.seed * 2);
+            const x = u.cx + Math.cos(a) * R * rr * k;
+            const y = u.cy + Math.sin(a) * R * rr * k;
+            i ? c.lineTo(x, y) : c.moveTo(x, y);
+          }
+          c.closePath();
+          c.fill();
+        };
+        // 中心勒得最死：边缘被布挤得不圆
+        blob(0.60 * (0.96 + 0.08 * pseudo(u.seed, 3)), 5, 0.016);
+        // 外围被挤出来的两道环：不是两个正圆，宽窄有起伏
+        const ga = c.globalAlpha;
+        const wob = (a) => 1 + 0.008 * Math.sin(a * 5 + u.seed * 7) + 0.005 * Math.sin(a * 9);
+        const ring = (r0, r1, op) => {
+          c.globalAlpha = ga * op;
+          c.beginPath();
+          for (let i = 0; i <= 128; i++) {
+            const a = (i / 128) * TAU;
+            const k = wob(a);
+            const x = u.cx + Math.cos(a) * R * r1 * k;
+            const y = u.cy + Math.sin(a) * R * r1 * k;
+            i ? c.lineTo(x, y) : c.moveTo(x, y);
+          }
+          // 反向走内圈，闭成一条环带
+          for (let m = 128; m >= 0; m--) {
+            const b = (m / 128) * TAU;
+            const k = wob(b);
+            c.lineTo(u.cx + Math.cos(b) * R * r0 * k, u.cy + Math.sin(b) * R * r0 * k);
+          }
+          c.closePath();
+          c.fill();
+        };
+        ring(0.765, 0.865, 0.82);
+        ring(0.905, 0.945, 0.42);
+        c.globalAlpha = ga;
+      },
+    },
+    {
+      id: "flower16", kind: "fill", name: "十六瓣花", sub: "多针扎 · 针脚更密",
+      closed: true,
+      slots: [
+        { fx: 0.500, fy: 0.500, hw: 0.190, hh: 0.190 },
+        { fx: 0.236, fy: 0.247, hw: 0.113, hh: 0.113 },
+        { fx: 0.764, fy: 0.247, hw: 0.113, hh: 0.113 },
+        { fx: 0.236, fy: 0.753, hw: 0.113, hh: 0.113 },
+        { fx: 0.764, fy: 0.753, hw: 0.113, hh: 0.113 },
+      ],
+      note: "针脚越密，褶越细。十六瓣比十二瓣薄、比十二瓣尖，也更容易缝歪——缝歪了瓣就不匀。",
+      sew(n) {
+        const a = [];
+        for (let i = 0; i < n; i++) {
+          const th = (i / n) * TAU;
+          a.push([Math.cos(th), Math.sin(th)]);
+        }
+        return a;
+      },
+      hole(c, u, w = 1) { petals(c, u, 16, 0.18, 0.68, w); },
+    },
+    {
+      id: "cloud", kind: "fill", name: "云纹", sub: "撮扎 · 随手一撮",
+      closed: true,
+      slots: [
+        { fx: 0.50, fy: 0.255, hw: 0.305, hh: 0.135 },
+        { fx: 0.35, fy: 0.545, hw: 0.215, hh: 0.115 },
+        { fx: 0.655, fy: 0.765, hw: 0.235, hh: 0.115 },
+      ],
+      note: "把布撮起来随手一扎，没有准稿。苍山的云什么形状，它就什么形状。",
+      sew(n) {
+        const a = [];
+        for (let i = 0; i < n; i++) {
+          const th = (i / n) * TAU;
+          const r = 0.82 + 0.18 * Math.sin(th * 3 + 1.1) + 0.08 * Math.sin(th * 5);
+          a.push([Math.cos(th) * r, Math.sin(th) * r]);
+        }
+        return a;
+      },
+      hole(c, u, w = 1) {
+        // 一坨撮起来的布：只有一块轮廓，轮廓里面深浅不匀——
+        // 不是几块纸叠起来，纸才有边界
+        const ga = c.globalAlpha;
+        const hw = u.hw * w, hh = u.hh * w;
+        const out = [];
+        const N = 96;
+        for (let i = 0; i <= N; i++) {
+          const a = (i / N) * TAU;
+          const r = 0.9
+            + 0.2 * Math.sin(a * 3 + u.seed * 6)
+            + 0.12 * Math.sin(a * 5 - u.seed * 3)
+            + 0.07 * Math.sin(a * 8 + u.seed * 11)
+            + (pseudo(u.seed, i % 17) - 0.5) * 0.07;
+          out.push([u.cx + Math.cos(a) * hw * r, u.cy + Math.sin(a) * hh * r]);
+        }
+        c.globalAlpha = ga;
+        c.beginPath();
+        out.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+        c.closePath();
+        c.fill();
+
+        // 撮得厚的地方白一点：几处小的浅色，不画新轮廓
+        c.globalAlpha = ga * 0.34;
+        for (let b = 0; b < 5; b++) {
+          const a = pseudo(u.seed, b + 21) * TAU;
+          const d = 0.1 + pseudo(u.seed, b + 31) * 0.34;
+          const rr = 0.16 + pseudo(u.seed, b + 41) * 0.14;
+          c.beginPath();
+          c.arc(u.cx + Math.cos(a) * hw * d, u.cy + Math.sin(a) * hh * d, hw * rr, 0, TAU);
+          c.fill();
+        }
+        c.globalAlpha = ga;
+      },
+    },
+  ];
+
+
+
+
+  /* 放射花瓣：缝扎拆开后最典型的样子。
+     真花不是「一圈针」，是「一块被抽起来的布」：
+     中心被线束成一团，外围被挤成十几道楔形瓣，瓣与瓣之间只隔着一线缝。
+     所以瓣是「根部窄、往外放宽、瓣尖圆」的楔形，不是等宽的条 */
+  function petals(c, u, N, coreR, discR, w = 1) {
+    const R = Math.min(u.hw, u.hh) * w;
+    const cx = u.cx, cy = u.cy;
+    const at = (ang, t) => [cx + Math.cos(ang) * R * t, cy + Math.sin(ang) * R * t];
+    const half = (TAU / N) * 0.47;   // 瓣的半角：留一线缝
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * TAU + u.seed * 5;
+      const a = a0 + (pseudo(u.seed, i + 71) - 0.5) * (TAU / N) * 0.16;
+      // 瓣长不匀：布是软的，抽紧的力不匀
+      const len = discR * (0.84 + 0.3 * pseudo(u.seed, i + 11));
+      const r0 = coreR * 0.55;
+      const pInL = at(a - half * 0.42, r0);
+      const pInR = at(a + half * 0.42, r0);
+      const pOutL = at(a - half, len * 0.9);
+      const pOutR = at(a + half, len * 0.9);
+      const tip = at(a + (pseudo(u.seed, i + 19) - 0.5) * 0.06, len * 1.03);
+      c.beginPath();
+      c.moveTo(pInL[0], pInL[1]);
+      const mL = at(a - half * 0.96, len * 0.5);
+      c.quadraticCurveTo(mL[0], mL[1], pOutL[0], pOutL[1]);
+      c.quadraticCurveTo(tip[0], tip[1], pOutR[0], pOutR[1]);
+      const mR = at(a + half * 0.96, len * 0.5);
+      c.quadraticCurveTo(mR[0], mR[1], pInR[0], pInR[1]);
+      c.closePath();
+      c.fill();
+    }
+    // 花心：被线抽死的那一点，白得最透，把瓣根都盖住
+    c.beginPath();
+    c.arc(cx, cy, R * coreR * (0.46 + 0.12 * pseudo(u.seed, 2)), 0, TAU);
+    c.fill();
+  }
+
+  /* 拆线后留在布上的皱：扎过的地方布不会自己平整下来。
+     褶脊浅、褶谷深，放射走向——这是「扎过」的物证，比花本身还真 */
+  function drawCrease(u, g = ctx) {
+    const R = Math.min(u.hw, u.hh);
+    g.save();
+    // 布被揪过，落下来只会比周围松一点点、暗一点点。
+    // 不画放射线——一画就成「光芒」，真布上没有这种东西
+    const rim = g.createRadialGradient(u.cx, u.cy, R * 0.45, u.cx, u.cy, R * 1.25);
+    rim.addColorStop(0, "rgba(104,104,104,0)");
+    rim.addColorStop(0.55, "rgba(104,104,104,.055)");
+    rim.addColorStop(1, "rgba(104,104,104,0)");
+    g.fillStyle = rim;
+    g.beginPath();
+    g.arc(u.cx, u.cy, R * 1.25, 0, TAU);
+    g.fill();
+    g.restore();
+  }
+
+  /* ============================================================
+     四之二、自由扎：玩家自己画的线，抽紧后是什么
+     画圈 → 抽成一朵放射花；画线 → 抽成一串条纹；画一小团 → 抽成云
+     ============================================================ */
+  function strokeInfo(st) {
+    const P = st.pts;
+    if (P.length < 2) return null;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, len = 0;
+    for (let i = 0; i < P.length; i++) {
+      x0 = Math.min(x0, P[i][0]); x1 = Math.max(x1, P[i][0]);
+      y0 = Math.min(y0, P[i][1]); y1 = Math.max(y1, P[i][1]);
+      if (i) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+    }
+    const w = Math.max(4, x1 - x0), h = Math.max(4, y1 - y0);
+    const closed = Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) < Math.max(w, h) * 0.34 && len > (w + h) * 0.9;
+    // 圆度：4πA / P²，1 是正圆
+    let A = 0;
+    for (let i = 0; i < P.length; i++) {
+      const j = (i + 1) % P.length;
+      A += P[i][0] * P[j][1] - P[j][0] * P[i][1];
+    }
+    A = Math.abs(A) / 2;
+    const round = clamp((4 * Math.PI * A) / (len * len + 1e-6), 0, 1);
+    return {
+      cx: (x0 + x1) / 2, cy: (y0 + y1) / 2,
+      w, h, len, closed, round, pts: P,
+      hw: Math.max(S * 0.045, w / 2), hh: Math.max(S * 0.045, h / 2),
+    };
+  }
+
+  /* 一道线 → 若干个疙瘩。长线抽紧是一串，不是一个 */
+  function unitsFromStrokes() {
+    const out = [];
+    strokes.forEach((st, si) => {
+      const info = strokeInfo(st);
+      if (!info) return;
+      const seed = pseudo(si + 3.1, 7.7);
+      if (info.closed && info.w > S * 0.06 && info.h > S * 0.06) {
+        // 缝了一个圈：抽紧成一个疙瘩，拆开是放射花；圆度差的成了云
+        const N = clamp(Math.round(info.len / Math.max(10, Math.min(info.hw, info.hh) * 0.52)), 6, 20);
+        const flower = info.round > 0.34;
+        out.push({
+          idx: out.length, cx: info.cx, cy: info.cy, hw: info.hw, hh: info.hh, seed,
+          rot: 0, sewn: true, pullT: 0.0001, pull: 0, open: false, openT: 0,
+          p: flower
+            ? { id: "freeflower", name: "手缝花", closed: true, kind: "fill", hole: (c, u) => petals(c, u, N, 0.28, 0.15, 0.15, 0.62) }
+            : { id: "freecloud", name: "手撮云", closed: true, kind: "fill", hole: (c, u) => freeBlob(c, u) },
+        });
+      } else {
+        // 缝的是一条线：抽紧成一串，每节一个小疙瘩，出来是条纹/月牙
+        const seg = Math.max(1, Math.min(4, Math.round(info.len / (S * 0.34))));
+        for (let k = 0; k < seg; k++) {
+          const t = (k + 0.5) / seg;
+          const p = info.pts[Math.floor(t * (info.pts.length - 1))];
+          const q = info.pts[Math.min(info.pts.length - 1, Math.floor(t * (info.pts.length - 1)) + 2)] || p;
+          const rot = Math.atan2(q[1] - p[1], q[0] - p[0]);
+          const rw = Math.max(S * 0.05, info.h / 2);
+          out.push({
+            idx: out.length, cx: p[0], cy: p[1], hw: rw * 1.5, hh: rw, seed: seed + k * 0.37,
+            rot, sewn: true, pullT: 0.0001, pull: 0, open: false, openT: 0,
+            p: { id: "freeband", name: "手缝条", closed: false, kind: "stroke", hole: (c, u) => freeBand(c, u) },
+          });
+        }
+      }
+    });
+    return out;
+  }
+
+  /* 撮出来的一团：极坐标随机轮廓 + 几道甩出去的白丝 */
+  function freeBlob(c, u) {
+    const N = 84;
+    c.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * TAU;
+      const r = 0.66
+        + 0.17 * Math.sin(a * 3 + u.seed * 6)
+        + 0.1 * Math.sin(a * 5 - u.seed * 3)
+        + 0.06 * Math.sin(a * 9 + u.seed * 11);
+      const x = u.cx + Math.cos(a) * u.hw * r;
+      const y = u.cy + Math.sin(a) * u.hh * r;
+      i ? c.lineTo(x, y) : c.moveTo(x, y);
+    }
+    c.closePath();
+    c.fill();
+    for (let i = 0; i < 8; i++) {
+      const a = pseudo(u.seed, i + 20) * TAU;
+      const r0 = 0.5 + pseudo(u.seed, i + 30) * 0.2;
+      const r1 = r0 + 0.2 + pseudo(u.seed, i + 40) * 0.26;
+      c.beginPath();
+      c.moveTo(u.cx + Math.cos(a) * u.hw * r0, u.cy + Math.sin(a) * u.hh * r0);
+      c.quadraticCurveTo(
+        u.cx + Math.cos(a + 0.12) * u.hw * (r0 + r1) * 0.5,
+        u.cy + Math.sin(a + 0.12) * u.hh * (r0 + r1) * 0.5,
+        u.cx + Math.cos(a + 0.04) * u.hw * r1,
+        u.cy + Math.sin(a + 0.04) * u.hh * r1
+      );
+      c.lineWidth = u.hw * (0.012 + pseudo(u.seed, i + 50) * 0.02);
+      c.strokeStyle = "#000";
+      c.stroke();
+    }
+  }
+
+  /* 一条缝线抽紧：布在线上聚成一串小褶，拆开是一条起伏的白带 */
+  function freeBand(c, u) {
+    c.save();
+    c.translate(u.cx, u.cy);
+    c.rotate(u.rot || 0);
+    c.translate(-u.cx, -u.cy);
+    const L = u.hw * 1.15, H = u.hh * 0.62;
+    // 带子本身：两头收尖，中间鼓，边缘全是小褶
+    c.beginPath();
+    const steps = 40;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = u.cx - L + 2 * L * t;
+      const taper = Math.sin(t * Math.PI);
+      const scallop = 1 + 0.16 * Math.sin(t * TAU * 3.5 + u.seed * 7);
+      const y = u.cy - H * taper * scallop;
+      i ? c.lineTo(x, y) : c.moveTo(x, y);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const t = i / steps;
+      const x = u.cx - L + 2 * L * t;
+      const taper = Math.sin(t * Math.PI);
+      const scallop = 1 + 0.16 * Math.sin(t * TAU * 3.5 + u.seed * 7 + 2.1);
+      c.lineTo(x, u.cy + H * taper * scallop);
+    }
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  /* ============================================================
+     五、状态
+     ============================================================ */
+  let phase = "tie";
+  let round = 1;
+  let mode = "template";      // template 照花稿扎 / free 自己随手扎
+  let patt = PATTERNS[0];
+  let units = [];
+  let strokes = [];           // 自由模式：玩家画下的每一道线（还没抽紧）
+  let drawing = null;         // 正在画的那一道
+  let cur = null;
+  let needle = null;
+  let dips = 0;
+  let sameDip = false, lastDipColor = null;
+  let usedColors = new Set();
+  let solved = false;
+  let dragging = false;
+
+  // raw 是刚出缸的颜色，mid 是氧化到一半转出来的色，c 是定色。
+  // 植物染出缸都不是最终色——靛蓝先黄绿、转青、才成靛，这是它最好看的一段
+  const DYES = [
+    { name: "靛蓝", src: "板蓝根，浸七遍", c: "#284d84", raw: "#c3bc55", mid: "#4c7568", fam: "blue", blue: 1 },
+    { name: "花青", src: "板蓝根，浸四遍", c: "#3f6b9e", raw: "#bfc063", mid: "#5d857f", fam: "blue", blue: 1 },
+    { name: "月白", src: "板蓝根，只浸一遍", c: "#7ba1c4", raw: "#ccd484", mid: "#93b3a4", fam: "blue", blue: 1 },
+    { name: "茜草", src: "茜草根", c: "#b03a2c", raw: "#cf8f24", mid: "#b8581f", fam: "warm" },
+    { name: "红花", src: "红花饼", c: "#c8543f", raw: "#d9a93c", mid: "#c97a35", fam: "warm" },
+    { name: "栀子", src: "栀子果", c: "#c2942c", raw: "#dcbe4c", mid: "#c9a232", fam: "warm" },
+    { name: "槐米", src: "槐米，偏绿黄", c: "#a8a02c", raw: "#cbc95a", mid: "#b0ab3e", fam: "warm" },
+    { name: "赭石", src: "赭石矿", c: "#8a4a22", raw: "#b0713a", mid: "#9a5729", fam: "earth" },
+    { name: "苏木", src: "苏木心材", c: "#5e2a55", raw: "#91612f", mid: "#6d3a52", fam: "earth" },
+    { name: "五倍子", src: "五倍子加铁，近黑", c: "#3a3a34", raw: "#7a6b3a", mid: "#4a4638", fam: "earth" },
+  ];
+  let current = DYES[0];
+
+  // 下缸的法子。整幅是泡，半幅是蘸——两缸色在交界处互相渗，才有间色
+  const REGIONS = [
+    { id: "all", name: "整幅泡" },
+    { id: "top", name: "上半蘸" },
+    { id: "bottom", name: "下半蘸" },
+    { id: "left", name: "左半蘸" },
+    { id: "right", name: "右半蘸" },
+    { id: "center", name: "中间点" },
+  ];
+  let region = REGIONS[0];
+
+  /* 染料叠染不是「盖一层」，是减色：每一层都吃掉一部分光。
+     按通道相乘最接近真染缸，但直接乘会一路糊成黑——
+     所以按染料浓度 k 做幂次透过率，T = T底^(1-k) · T染^k，再补一点布面反光。
+     蓝上叠黄出苔绿、蓝上叠红出枣紫、黄上叠红出橙褐，都是这么算出来的。 */
+  function toRgb(c) {
+    if (c[0] === "#") {
+      const n = parseInt(c.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    const m = c.match(/-?\d+/g);
+    return [+m[0], +m[1], +m[2]];
+  }
+  function rgbCss(r, g, b) {
+    return `rgb(${Math.round(clamp(r, 0, 255))},${Math.round(clamp(g, 0, 255))},${Math.round(clamp(b, 0, 255))})`;
+  }
+  /* base 是布上现有的色，dye 是新下缸的色，k 是这一缸吃得多深 */
+  function dyeMix(base, dye, k) {
+    if (!base) return dye;
+    const A = toRgb(base), B = toRgb(dye);
+    const o = [];
+    for (let i = 0; i < 3; i++) {
+      const ta = clamp(A[i] / 255, 0.04, 1);
+      const tb = clamp(B[i] / 255, 0.04, 1);
+      // 幂次相乘 = 两层染料的透过率叠在一起
+      o.push(Math.pow(ta, 1 - k) * Math.pow(tb, k) * 255);
+    }
+    return rgbCss(o[0], o[1], o[2]);
+  }
+  /* 同一缸再浸一遍：不是换色，是往下沉一层 */
+  function darkenC(c, f) {
+    const [r, g, b] = toRgb(c);
+    return rgbCss(r * f, g * f, b * f);
+  }
+  // 布上现在的主色（第一缸定下来，后面套色都从它算）
+  let clothBase = null;
+  // 第二轮之前那一层的颜色：挑线露出来的是它
+  let prevBase = null;
+  // 这一次下缸会出什么色
+  let dipTarget = null;
+
+  /* 配色剧本：点一下，按缸序一步步走，但每一步还是自己按下去 */
+  const PLANS = [
+    {
+      name: "一缸靛，深浅两层", cs: ["#1e4480", "#3f6b9e"],
+      note: "整幅泡两遍。同一缸靛，头一遍定色，第二遍压深——最老的一路，蓝得有层次。",
+      seq: [{ dye: "靛蓝", region: "all" }, { dye: "靛蓝", region: "all" }],
+    },
+    {
+      name: "蓝上套黄，转墨绿", cs: ["#1e4480", "#c2942c", "#3d5c34"],
+      note: "先整幅下靛，再整幅过一遍栀子。黄叠在蓝上会转绿——这色只有套染才出得来。",
+      seq: [{ dye: "靛蓝", region: "all" }, { dye: "栀子", region: "all" }],
+    },
+    {
+      name: "蓝地，半幅茜草", cs: ["#1e4480", "#b03a2c", "#5c2f5e"],
+      note: "整幅下靛，再把左半按进茜草缸。蓝上叠红转紫，右边还是蓝——一块布两个色。",
+      seq: [{ dye: "靛蓝", region: "all" }, { dye: "茜草", region: "left" }],
+    },
+    {
+      name: "月白打底，对角双色", cs: ["#7ba1c4", "#a8a02c", "#8a4a22"],
+      note: "月白只浸一遍，淡淡打底；上半蘸槐米，下半蘸赭石。中间那道渗出来的，最好看。",
+      seq: [{ dye: "月白", region: "all" }, { dye: "槐米", region: "top" }, { dye: "赭石", region: "bottom" }],
+    },
+    {
+      name: "苏木紫，中心一点栀子", cs: ["#5e2a55", "#c2942c", "#7a5030"],
+      note: "苏木染紫打底，只把中间按进栀子缸一点。紫里透出一团暖黄，像旧包袱皮。",
+      seq: [{ dye: "苏木", region: "all" }, { dye: "栀子", region: "center" }],
+    },
+  ];
+  let plan = null;        // 选中的剧本
+  let planStep = 0;
+  let manualPick = false;  // 自己挑过缸或下法，剧本就让位
+
+  /* ============================================================
+     六、白布
+     ============================================================ */
   function paintCloth() {
     const c = cloth.ctx;
     c.clearRect(0, 0, W, H);
 
-    // 底
+    // 白棉布：不是白纸，也不是牛皮纸。偏冷的米白，带一点点不均匀
     const g = c.createLinearGradient(CL, CT, CR, CB);
-    g.addColorStop(0, "#f4ecdc");
-    g.addColorStop(0.5, "#ece1cd");
-    g.addColorStop(1, "#e3d6be");
+    g.addColorStop(0, "#f7f2e6");
+    g.addColorStop(0.38, "#f3ecdd");
+    g.addColorStop(0.72, "#efe7d6");
+    g.addColorStop(1, "#e9dfcc");
     c.fillStyle = g;
-    c.fillRect(CL, CT, CR - CL, CB - CT);
+    c.fillRect(CL, CT, S, S);
 
-    // 经纬织纹
-    c.globalAlpha = 0.5;
-    for (let y = CT; y < CB; y += 4) {
-      c.fillStyle = y % 8 === 0 ? "rgba(180,164,136,.35)" : "rgba(255,252,244,.5)";
-      c.fillRect(CL, y, CR - CL, 1.4);
+    c.save();
+    c.beginPath(); c.rect(CL, CT, S, S); c.clip();
+
+    // 经纬：一格一格，细，密，略有不匀
+    c.globalAlpha = 0.42;
+    for (let y = CT; y < CB; y += 2.2) {
+      c.fillStyle = y % 4.4 < 2.2 ? "rgba(186,172,146,.1)" : "rgba(255,255,251,.3)";
+      c.fillRect(CL, y, S, 1);
     }
-    for (let x = CL; x < CR; x += 4) {
-      c.fillStyle = x % 8 === 0 ? "rgba(180,164,136,.22)" : "rgba(255,252,244,.3)";
-      c.fillRect(x, CT, 1.4, CB - CT);
+    for (let x = CL; x < CR; x += 2.2) {
+      c.fillStyle = x % 4.4 < 2.2 ? "rgba(186,172,146,.08)" : "rgba(255,255,251,.2)";
+      c.fillRect(x, CT, 1, S);
     }
+
+    // 大尺度的受光不匀：布不是一张均匀的色卡
     c.globalAlpha = 1;
+    for (let i = 0; i < 5; i++) {
+      const x = CL + pseudo(9, i) * S, y = CT + pseudo(9, i + 7) * S;
+      const r = S * (0.24 + pseudo(9, i + 13) * 0.26);
+      const gg = c.createRadialGradient(x, y, 0, x, y, r);
+      const light = i % 2 === 0;
+      gg.addColorStop(0, light ? "rgba(255,253,246,.5)" : "rgba(198,182,152,.14)");
+      gg.addColorStop(1, "rgba(255,255,255,0)");
+      c.fillStyle = gg;
+      c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+    }
 
-    // 毛边
-    c.strokeStyle = "rgba(150,130,100,.5)";
-    c.lineWidth = 1.2;
-    c.strokeRect(CL + 0.5, CT + 0.5, CR - CL - 1, CB - CT - 1);
-
-    // 边缘磨旧
-    const v = c.createLinearGradient(0, CT, 0, CB);
-    v.addColorStop(0, "rgba(120,96,60,.14)");
-    v.addColorStop(0.12, "rgba(120,96,60,0)");
-    v.addColorStop(0.88, "rgba(120,96,60,0)");
-    v.addColorStop(1, "rgba(120,96,60,.14)");
-    c.fillStyle = v;
-    c.fillRect(CL, CT, CR - CL, CB - CT);
-  }
-
-  /* ---------- 留白遮罩 ---------- */
-  function paintMask() {
-    const m = mask.ctx;
-    m.clearRect(0, 0, W, H);
-
-    // 白 = 允许染色
-    m.globalCompositeOperation = "source-over";
-    m.fillStyle = "#fff";
-    m.fillRect(CL, CT, CR - CL, CB - CT);
-
-    // 挖掉：布外 + 扎结留白
-    m.globalCompositeOperation = "destination-out";
-    m.fillStyle = "#000";
-
-    // 布外四边
-    m.fillRect(0, 0, W, CT);
-    m.fillRect(0, CB, W, H - CB);
-    m.fillRect(0, 0, CL, H);
-    m.fillRect(CR, 0, W - CR, H);
-
-    // 每个扎结：中心圆 + 放射状褶皱留白
-    TIES.forEach((t) => {
-      m.beginPath();
-      m.arc(t.x, t.y, t.r0 * 0.92, 0, Math.PI * 2);
-      m.fill();
-
-      for (let i = 0; i < t.n; i++) {
-        const a = (i / t.n) * Math.PI * 2 + (t.x % 7) * 0.1;
-        const seg = 6;
-        for (let k = 0; k < seg; k++) {
-          const t0 = k / seg, t1 = (k + 1) / seg;
-          const ra = t.r0 * (0.85 + 1.75 * t0);
-          const rb = t.r0 * (0.85 + 1.75 * t1);
-          m.lineWidth = Math.max(1, 11 * (1 - t0 * 0.85));
-          m.lineCap = "round";
-          m.beginPath();
-          m.moveTo(t.x + Math.cos(a) * ra, t.y + Math.sin(a) * ra);
-          m.lineTo(t.x + Math.cos(a) * rb, t.y + Math.sin(a) * rb);
-          m.stroke();
-        }
-      }
-    });
-
-    m.globalCompositeOperation = "source-over";
-  }
-
-  /* ---------- 染料 ---------- */
-  const DYES = [
-    { name: "靛蓝", c: "#1c3f74" },
-    { name: "浅靛", c: "#3f6fa8" },
-    { name: "茜草", c: "#9d2a26" },
-    { name: "苏木", c: "#5a2a52" },
-    { name: "藤黄", c: "#c1902a" },
-    { name: "赭石", c: "#8a4a22" },
-  ];
-  let current = DYES[0];
-
-  /* ---------- 染色 ---------- */
-  function nearTie(x, y) {
-    return TIES.some((t) => Math.hypot(t.x - x, t.y - y) < t.r0 * 3.2);
-  }
-
-  function drawBlob(c, x, y, r, color, alpha) {
-    c.fillStyle = color;
-    c.globalAlpha = alpha;
-    const lobes = 6;
-    for (let i = 0; i < lobes; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const d = Math.random() * r * 0.42;
-      const rr = r * (0.5 + Math.random() * 0.5);
+    // 经纬纱的粗细起伏：几条横贯的浅纹，像布织得不齐
+    c.globalAlpha = 0.05;
+    for (let i = 0; i < 22; i++) {
+      c.strokeStyle = "#93805e";
+      c.lineWidth = rnd(0.6, 1.6);
       c.beginPath();
-      c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rr, 0, Math.PI * 2);
+      const y0 = CT + Math.random() * S;
+      c.moveTo(CL, y0);
+      c.bezierCurveTo(CL + 200, y0 + rnd(-7, 7), CR - 200, y0 + rnd(-7, 7), CR, y0 + rnd(-9, 9));
+      c.stroke();
+    }
+
+    // 布边四角的积尘，很轻
+    for (const [cx2, cy2] of [[CL, CT], [CR, CT], [CL, CB], [CR, CB]]) {
+      const gg = c.createRadialGradient(cx2, cy2, 0, cx2, cy2, S * 0.4);
+      gg.addColorStop(0, "rgba(160,140,106,.13)");
+      gg.addColorStop(1, "rgba(160,140,106,0)");
+      c.globalAlpha = 1;
+      c.fillStyle = gg;
+      c.beginPath(); c.arc(cx2, cy2, S * 0.4, 0, TAU); c.fill();
+    }
+    c.restore();
+
+    // 卷边
+    const B = Math.max(10, S * 0.026);
+    c.save();
+    let gb = c.createLinearGradient(0, CT, 0, CT + B);
+    gb.addColorStop(0, "rgba(120,100,68,.3)"); gb.addColorStop(1, "rgba(120,100,68,0)");
+    c.fillStyle = gb; c.fillRect(CL, CT, S, B);
+    gb = c.createLinearGradient(0, CB, 0, CB - B);
+    gb.addColorStop(0, "rgba(120,100,68,.3)"); gb.addColorStop(1, "rgba(120,100,68,0)");
+    c.fillStyle = gb; c.fillRect(CL, CB - B, S, B);
+    gb = c.createLinearGradient(CL, 0, CL + B, 0);
+    gb.addColorStop(0, "rgba(120,100,68,.26)"); gb.addColorStop(1, "rgba(120,100,68,0)");
+    c.fillStyle = gb; c.fillRect(CL, CT, B, S);
+    gb = c.createLinearGradient(CR, 0, CR - B, 0);
+    gb.addColorStop(0, "rgba(120,100,68,.26)"); gb.addColorStop(1, "rgba(120,100,68,0)");
+    c.fillStyle = gb; c.fillRect(CR - B, CT, B, S);
+
+    c.strokeStyle = "rgba(150,128,94,.35)";
+    c.lineWidth = 1;
+    c.strokeRect(CL + B, CT + B, S - 2 * B, S - 2 * B);
+    c.strokeStyle = "rgba(146,124,88,.5)";
+    c.lineWidth = 1.4;
+    c.setLineDash([5, 7]);
+    c.strokeRect(CL + B * 0.5, CT + B * 0.5, S - B, S - B);
+    c.setLineDash([]);
+    c.restore();
+
+    c.strokeStyle = "rgba(140,118,84,.5)";
+    c.lineWidth = 1.4;
+    c.strokeRect(CL + 0.5, CT + 0.5, S - 1, S - 1);
+
+    const rg = c.createRadialGradient(CX, CY, S * 0.34, CX, CY, S * 0.78);
+    rg.addColorStop(0, "rgba(150,126,90,0)");
+    rg.addColorStop(1, "rgba(150,126,90,.09)");
+    c.fillStyle = rg;
+    c.fillRect(CL, CT, S, S);
+  }
+
+  function paintWeft() {
+    const c = weft.ctx;
+    c.clearRect(0, 0, W, H);
+    c.save();
+    c.beginPath(); c.rect(CL, CT, S, S); c.clip();
+    c.globalAlpha = 0.5;
+    for (let y = CT; y < CB; y += 3.5) {
+      c.fillStyle = y % 7 < 3.5 ? "rgba(96,96,96,.16)" : "rgba(255,255,255,.14)";
+      c.fillRect(CL, y, S, 1.1);
+    }
+    for (let x = CL; x < CR; x += 3.5) {
+      c.fillStyle = x % 7 < 3.5 ? "rgba(96,96,96,.1)" : "rgba(255,255,255,.09)";
+      c.fillRect(x, CT, 1.1, S);
+    }
+    c.restore();
+  }
+
+  function paintMottle() {
+    const c = mottle.ctx;
+    c.clearRect(0, 0, W, H);
+    c.save();
+    c.beginPath(); c.rect(CL, CT, S, S); c.clip();
+    for (let i = 0; i < 90; i++) {
+      const x = rnd(CL, CR), y = rnd(CT, CB), r = rnd(20, 120);
+      const dark = Math.random() < 0.55;
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, dark ? "rgba(58,42,20,.075)" : "rgba(255,252,244,.055)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      c.fillStyle = g;
+      c.beginPath();
+      c.ellipse(x, y, r, r * rnd(0.5, 1), Math.random() * TAU, 0, TAU);
       c.fill();
     }
+    c.restore();
+  }
+
+  /* ============================================================
+     七、布稿
+     ============================================================ */
+  function buildUnits() {
+    resetDip();
+    dips = 0;
+    lastDipColor = null;
+    clothBase = null;
+    dipTarget = null;
+    usedColors.clear();
+    if (document.getElementById("mixbar")) updateMix();
+    if (mode === "free") { units = []; strokes = []; drawing = null; cur = null; needle = null; return; }
+    units = patt.slots.map((sl, i) => {
+      const cx = CL + sl.fx * S;
+      const cy = CT + sl.fy * S;
+      const hw = sl.hw * S, hh = sl.hh * S;
+      const seed = pseudo(i + 1.7, patt.id.length * 3 + i * 5);
+      const path = patt.sew(72).map(([x, y]) => [cx + x * hw, cy + y * hh]);
+      return {
+        idx: i, cx, cy, hw, hh, seed, path, p: patt,
+        judge: resample(path, 44, patt.closed),
+        hit: new Array(44).fill(0),
+        n: 0, sewn: false, pullT: 0, pull: 0, open: false, openT: 0,
+      };
+    });
+    cur = null;
+    needle = null;
+  }
+
+  const TOL = () => S * (NARROW ? 0.055 : 0.038);
+
+  function nearest(u, x, y) {
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < u.judge.length; i++) {
+      const d = Math.hypot(u.judge[i][0] - x, u.judge[i][1] - y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return { i: best, d: bd };
+  }
+
+  /* ============================================================
+     八、缝
+     ============================================================ */
+  function startStitch(x, y) {
+    let best = null, bd = 1e9;
+    for (const u of units) {
+      if (u.sewn) continue;
+      const { d } = nearest(u, x, y);
+      if (d < TOL() * 1.6 && d < bd) { bd = d; best = u; }
+    }
+    if (!best) return false;
+    cur = best;
+    needle = [[x, y]];
+    markHit(best, x, y);
+    ShiYi.AudioKit.noise(0.05, 0.03);
+    setHint("沿着稿线走，别松手。针脚落满一整圈，线才抽得紧。");
+    return true;
+  }
+
+  /* 只记「真的走到过的点」。以前这里连左右邻居一起记，
+     于是走三分之一圈就被算成走满，线还没绕回来布就缩成疙瘩了 */
+  function markHit(u, x, y) {
+    const tol = TOL();
+    let added = false;
+    for (let i = 0; i < u.judge.length; i++) {
+      if (u.hit[i]) continue;
+      if (Math.hypot(u.judge[i][0] - x, u.judge[i][1] - y) > tol) continue;
+      u.hit[i] = 1;
+      u.n++;
+      added = true;
+    }
+    if (added) {
+      if (u.n >= 6 && u.n % 8 === 0) ShiYi.AudioKit.noise(0.04, 0.02);
+      const r = u.n / u.judge.length;
+      if (r >= 0.34 && r < 0.4) setHint("走了三成多了。别松手，松了要从断的地方接上。");
+      else if (r >= 0.68 && r < 0.74) setHint("大半圈了，再绕回来就满。");
+    }
+    if (!u.sewn && stitchedEnough(u)) sewnDone(u);
+    return added;
+  }
+
+  /* 是不是真缝满了：既要覆盖得够（九成以上），又要有一整段连续的针脚。
+     只数总数不行——在起点附近来回蹭也能凑够数 */
+  function bestRun(u) {
+    const L = u.judge.length;
+    let best = 0, run = 0;
+    for (let i = 0; i < L; i++) {
+      if (u.hit[i]) { run++; if (run > best) best = run; } else run = 0;
+    }
+    if (u.p.closed && u.hit[0] && u.hit[L - 1]) {
+      let a = 0; while (a < L && u.hit[a]) a++;
+      let b = L - 1; while (b >= 0 && u.hit[b]) b--;
+      if (a + (L - 1 - b) > best) best = a + (L - 1 - b);
+    }
+    return best;
+  }
+  function stitchedEnough(u) {
+    const L = u.judge.length;
+    if (u.n / L < 0.9) return false;
+    if (bestRun(u) < L * 0.86) return false;
+    // 线得真的走到头：开口的图案要缝到末点，闭合的要绕回起点
+    return u.p.closed ? (u.hit[L - 1] || u.hit[0] || u.hit[1]) : (u.hit[L - 1] || u.hit[L - 2]);
+  }
+  const patchedClosed = (u) => u.p.closed;
+
+  function moveStitch(x, y) {
+    if (!cur) return;
+    const last = needle[needle.length - 1];
+    const d = Math.hypot(x - last[0], y - last[1]);
+    if (d < 3) return;
+    const steps = Math.min(12, Math.ceil(d / 6));
+    for (let i = 1; i <= steps; i++) {
+      if (!cur) break;
+      const t = i / steps;
+      markHit(cur, last[0] + (x - last[0]) * t, last[1] + (y - last[1]) * t);
+    }
+    if (!cur || !needle) return;
+    needle.push([x, y]);
+    updateStat();
+  }
+
+  function endStitch() {
+    cur = null;
+    needle = null;
+  }
+
+  function sewnDone(u) {
+    u.sewn = true;
+    u.pullT = 0.0001;
+    cur = null;
+    needle = null;
+    ShiYi.AudioKit.noise(0.18, 0.07);
+    setTimeout(() => ShiYi.AudioKit.pluck(440, 0.5, 0.1), 90);
+    updateStat();
+    const all = units.every((x) => x.sewn);
+    if (all) setHint("都缝好、线也抽紧了。送去染——疙瘩外面吃色，里面吃不到。", true);
+    else setHint("线头一抽，布就缩成一团疙瘩。这一处扎好了，接着缝下一处。");
+  }
+
+  /* ============================================================
+     九、染
+     ============================================================ */
+  let dipPhase = "idle";
+  let dipT = 0, dipColor = null, dipRaw = null, dipMid = null, oxiT = 0;
+  let dipRegion = REGIONS[0];
+  let dipName = "靛蓝";
+
+  function resetDip() {
+    dipPhase = "idle";
+    dipT = 0;
+    oxiT = 0;
+  }
+
+  /* 把一块颜色按「整幅 / 半幅 / 中间」铺到染层上。
+     半幅不是一刀切——交界处留一段渗化的软边，两色相接才像染的，不像贴的 */
+  function hexA(c, a) {
+    const [r, g, b] = toRgb(c);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+  function paintRegion(c, id, color) {
+    c.fillStyle = color;
+    if (id === "all") { c.fillRect(CL, CT, S, S); return; }
+    if (id === "top" || id === "bottom" || id === "left" || id === "right") {
+      const vert = id === "top" || id === "bottom";
+      const flip = id === "bottom" || id === "right";
+      const stops = [[0, 1], [0.4, 1], [0.52, 0.74], [0.63, 0.28], [0.75, 0]].map(
+        ([p, a]) => [flip ? 1 - p : p, a]
+      );
+      stops.sort((m, n) => m[0] - n[0]);
+      const g = vert
+        ? c.createLinearGradient(0, CT, 0, CB)
+        : c.createLinearGradient(CL, 0, CR, 0);
+      for (const [p, a] of stops) g.addColorStop(p, a === 1 ? color : hexA(color, a));
+      c.fillStyle = g;
+    } else if (id === "center") {
+      const g = c.createRadialGradient(CX, CY, 0, CX, CY, S * 0.58);
+      g.addColorStop(0, color);
+      g.addColorStop(0.46, color);
+      g.addColorStop(0.68, hexA(color, 0.4));
+      g.addColorStop(1, hexA(color, 0));
+      c.fillStyle = g;
+    }
+    c.fillRect(CL, CT, S, S);
+  }
+
+  /* 这一缸吃色多深：白布头一缸吃满，同缸复浸是加深，换缸是套色 */
+  function dipStrength() {
+    if (!clothBase) return 1;
+    return sameDip ? 0.5 : 0.6;
+  }
+
+  function dip() {
+    // 上一遍要是卡在半路（切过纹样、点过重来），先复位，不然永远点不动
+    if (dipPhase !== "idle" && dipT > 8) resetDip();
+    if (dipPhase !== "idle") return;
+    if (dips >= 8) { setHint("浸得够深了，再浸布就要黑了。去挑线吧。"); return; }
+
+    // 选了配色剧本，就按剧本第几步的缸和蘸法走；自己挑的缸优先
+    let d = current, r = region;
+    if (plan && planStep < plan.seq.length && !manualPick) {
+      const s = plan.seq[planStep];
+      d = DYES.find((x) => x.name === s.dye) || current;
+      r = REGIONS.find((x) => x.id === s.region) || region;
+      current = d; region = r;
+      syncDyeUI();
+    }
+
+    dipColor = d.c;
+    dipRaw = d.raw;
+    dipMid = d.mid;
+    dipName = d.name;
+    dipRegion = r;
+    sameDip = dipColor === lastDipColor;
+    dipTarget = sameDip && clothBase ? darkenC(clothBase, 0.84) : dyeMix(clothBase, d.c, dipStrength());
+    dipPhase = "sink";
+    dipT = 0;
+    usedColors.add(dipName);
+    const btn = document.getElementById("actDip");
+    btn.disabled = true;
+    btn.textContent = "下缸…";
+    ShiYi.AudioKit.noise(0.6, 0.07);
+    if (dips === 0) setHint("按下去，别急着捞——浸透了才吃得住色。");
+  }
+
+  /* 定色：把这一缸铺到染层上。之前上过色就是叠色，不是覆盖 */
+  function applyDip() {
+    const c = dye.ctx;
+    c.save();
+    c.globalCompositeOperation = "source-over";
     c.globalAlpha = 1;
+    paintRegion(c, dipRegion.id, dipTarget);
+    c.restore();
+    if (dipRegion.id === "all") clothBase = dipTarget;
+    else clothBase = dyeMix(clothBase, dipTarget, 0.42);
   }
 
-  function stain(x, y, r, color) {
-    if (x < CL || x > CR || y < CT || y > CB) return;
+  function afterDip() {
+    applyDip();
+    dips++;
+    lastDipColor = dipColor;
+    dipPhase = "idle";
+    if (plan && !manualPick && planStep < plan.seq.length) planStep++;
+    const btn = document.getElementById("actDip");
+    btn.disabled = dips >= 8;
+    btn.textContent = dips >= 8 ? "够深了" : "再浸一遍";
+    const ub = document.getElementById("actUntie");
+    if (ub) ub.disabled = false;
+    updateStat();
+    updateMix();
+    updatePlanHint();
 
-    if (nearTie(x, y)) {
-      // 靠近扎结：走遮罩裁剪，染不进去的地方自动留白
-      const t = tmp.ctx;
-      t.clearRect(0, 0, W, H);
-      drawBlob(t, x, y, r, color, 0.2);
-      t.globalCompositeOperation = "destination-in";
-      t.drawImage(mask.cv, 0, 0, W, H);
-      t.globalCompositeOperation = "source-over";
-      dye.ctx.drawImage(tmp.cv, 0, 0, W, H);
-    } else {
-      drawBlob(dye.ctx, x, y, r, color, 0.2);
+    const many = dipRegion.id !== "all";
+    if (many) setHint(`只蘸了「${dipRegion.name.replace("蘸", "")}」：这半边吃了${dipName}，那半边还是原来的。交界处两色互相渗，就是扎染最好看的地方。`);
+    else if (dips === 1) setHint(`刚出缸还是黄绿的，晾一会儿，空气一氧化才定住${dipName}的色。`);
+    else if (sameDip) setHint("同一缸再浸一遍，颜色又沉一层。浸几遍，定多深。");
+    else if (dips >= 4) setHint("套了几层，色已经压得很沉了。再压就糊成一团，去挑线吧。");
+    else setHint(`这一缸${dipName}叠在上一缸上，转出来的不是任何一种原色——套染才有的间色。`);
+  }
+
+  /* 氧化分两段：先转青（黄绿最不稳的一段），再定成靛 */
+  function oxiColor() {
+    const t = clamp(oxiT, 0, 1);
+    return t < 0.42
+      ? mixHex(dipRaw, dipMid, t / 0.42)
+      : mixHex(dipMid, dipTarget || dipColor, (t - 0.42) / 0.58);
+  }
+
+  /* ============================================================
+     十、拆线
+     ============================================================ */
+  function pickKnot(u) {
+    if (u.open) return;
+    u.open = true;
+    u.openT = 0.0001;
+    ShiYi.AudioKit.noise(0.22, 0.07);
+    setTimeout(() => ShiYi.AudioKit.pluck(392, 0.7, 0.12), 120);
+    digHole(u);
+    updateStat();
+    const left = units.filter((x) => x.sewn && !x.open).length;
+    if (left === 0) finishUntie();
+    else setHint(`还剩 ${left} 处疙瘩。挑开一处，白就露一处。`);
+  }
+
+  /* 把这一处挖白：真正的花在这里成形 */
+  function digHole(u) {
+    const c = dye.ctx;
+    const R = Math.min(u.hw, u.hh);
+    c.save();
+    c.lineCap = "round";
+    c.lineJoin = "round";
+
+    // ① 扎紧的那一圈吃色最浓：先压一道深，等下盖白，正好在花外留一条深边
+    const base = dipTarget || dipColor;
+    c.globalCompositeOperation = "source-over";
+    c.globalAlpha = 0.1;
+    const deep = base ? mixHex(base, "#000000", 0.38) : "#0d1c38";
+    c.strokeStyle = deep;
+    c.fillStyle = deep;
+    u.p.hole(c, u, 1.34);
+
+    // ② 染液顺着纤维往外渗：一圈很淡的浅色，花的边就靠这一圈化开
+    const pale = base ? mixHex(base, "#f7f2e6", 0.45) : "#6b83a0";
+    c.globalAlpha = 0.24;
+    c.filter = `blur(${Math.max(3, R * 0.15)}px)`;
+    c.fillStyle = pale;
+    c.strokeStyle = pale;
+    u.p.hole(c, u, 1.16);
+    c.filter = "none";
+
+    // ③ 白不是「擦」出来的，是「染没上去」。
+    //    先在单独一层把形状画实，再整层模糊合进来——
+    //    模糊作用在位图上，不会按路径边界裁剪，边才化得开、也没有一圈亮描边
+    const hl = holeL.ctx;
+    hl.clearRect(0, 0, W, H);
+    // 第二轮的疙瘩底下压着第一轮的色——挑开露的是旧色，不是新白
+    const holeC = round === 2 && prevBase ? prevBase : "#f8f4ea";
+    hl.fillStyle = holeC;
+    hl.strokeStyle = holeC;
+    hl.globalAlpha = 0.74;
+    u.p.hole(hl, u, 1);
+    // 被线揪死的中心，白得更透
+    hl.globalAlpha = 0.24;
+    hl.save();
+    hl.translate(u.cx, u.cy);
+    hl.scale(0.5, 0.5);
+    hl.translate(-u.cx, -u.cy);
+    u.p.hole(hl, u, 1);
+    hl.restore();
+
+    c.globalCompositeOperation = "source-over";
+    c.globalAlpha = 0.46;
+    c.filter = `blur(${Math.max(2.2, R * 0.07)}px)`;
+    c.drawImage(holeL.cv, 0, 0, W, H);
+    c.globalAlpha = 0.8;
+    c.filter = `blur(${Math.max(1.4, R * 0.028)}px)`;
+    c.drawImage(holeL.cv, 0, 0, W, H);
+    c.filter = "none";
+
+    c.restore();
+  }
+
+  /* 整块布的细碎白丝：真实扎染的布面从来不是一块干干净净的蓝 */
+  function sprinkleFiber() {
+    const c = dye.ctx;
+    c.save();
+    c.beginPath(); c.rect(CL, CT, S, S); c.clip();
+    c.globalCompositeOperation = "destination-out";
+    c.fillStyle = "#000";
+    for (let i = 0; i < 16; i++) {
+      const x = rnd(CL, CR), y = rnd(CT, CB);
+      c.globalAlpha = 0.06 + Math.random() * 0.16;
+      c.beginPath();
+      c.ellipse(x, y, rnd(0.8, 2.2), rnd(0.5, 1.2), Math.random() * TAU, 0, TAU);
+      c.fill();
     }
+    c.restore();
   }
 
-  /* ---------- 覆盖率 ---------- */
-  let coverage = 0;
-  let solved = false;
+  function finishUntie() {
+    sprinkleFiber();
+    phase = "done";
+    document.body.dataset.phase = "done";
+    document.body.dataset.done = round === 1 ? "1" : "0";
+    document.getElementById("sub").textContent =
+      "线一拆，花才露出来——它一直在那儿，是你缝的时候藏进去的。";
+    setHint("", true);
+    showResult();
+    ShiYi.AudioKit.pluck(523, 1.4, 0.2);
+    setTimeout(() => ShiYi.AudioKit.pluck(659, 1.6, 0.14), 180);
+    if (!solved) { solved = true; ShiYi.completeGame("tiedye", { delay: 1200 }); }
+  }
 
-  function measure() {
-    const sx = Math.round((CR - CL) / 22);
-    const sy = Math.round((CB - CT) / 22);
-    const img = dye.ctx.getImageData(0, 0, W * dpr, H * dpr).data;
-    let hit = 0, total = 0;
+  /* ============================================================
+     十一、命名
+     ============================================================ */
+  const sewnCount = () => units.filter((u) => u.sewn).length;
 
-    for (let j = 0; j < sy; j++) {
-      for (let i = 0; i < sx; i++) {
-        const px = Math.round((CL + ((CR - CL) * i) / sx) * dpr);
-        const py = Math.round((CT + ((CB - CT) * j) / sy) * dpr);
-        const idx = (py * Math.round(W * dpr) + px) * 4;
-        total++;
-        if (img[idx + 3] > 42) hit++;
+  function layoutName(n) {
+    if (n === 0) return "素地";
+    if (n === 1) return "一处";
+    if (n === 2) return "两处";
+    if (n === 3 && units.length === 3) return "三行满布";
+    if (n === 3) return "三处疏花";
+    if (n === 4) return "四角平分";
+    if (n === 5) return "五点散花";
+    return `${n} 处`;
+  }
+
+  function patternName() {
+    const n = sewnCount();
+    if (n === 0) return "纯色一方";
+    if (mode === "free") {
+      const ids = units.map((u) => u.p.id);
+      const f = ids.filter((i) => i === "freeflower").length;
+      const b = ids.filter((i) => i === "freeband").length;
+      const c = ids.filter((i) => i === "freecloud").length;
+      const kind = f >= b && f >= c ? "手缝花" : b >= c ? "手缝条" : "手撮云";
+      return `${kind} · ${layoutName(n)}`;
+    }
+    return `${patt.name} · ${layoutName(n)}`;
+  }
+
+  function colorNote() {
+    const n = usedColors.size;
+    if (n <= 1) return "一色到底，最难也最有把握——深浅全靠浸的手感。";
+    if (n === 2) return "一主一辅，色不抢纹——主色压得住，辅色才跳得出来。";
+    if (n === 3) return "三色差不多到头了。再多，颜色就开始抢花的位置。";
+    return "叠到四五缸，布是热闹了，花却糊在里头。扎染好看靠的是对比，不是色多。";
+  }
+
+  function showResult() {
+    const n = sewnCount();
+    document.getElementById("rName").textContent = patternName();
+    let s;
+    if (n === 0) s = "一方素布，什么也没扎。染出来是整片的色，倒也挺好看——只是没有花。";
+    else if (n === units.length) s = patt.note + " " + colorNote();
+    else s = `只扎了 ${n} 处，花就只开这几处。扎得少，留白少，剩下全是「地」。` + colorNote();
+    document.getElementById("rNote").textContent = s;
+  }
+
+  /* ============================================================
+     十二、提示与状态
+     ============================================================ */
+  function setHint(s) { document.getElementById("hint").textContent = s; }
+
+  function updateStat() {
+    const n = sewnCount();
+    const opened = units.filter((u) => u.open).length;
+    let html;
+    if (mode === "free" && phase === "tie") {
+      html = `<span>缝了 <b>${strokes.length}</b> 道</span>`;
+      if (document.getElementById("actToDye")) {
+        document.getElementById("actToDye").textContent = strokes.length ? "抽紧线头 · 送去染" : "不扎了 · 直接染";
       }
+      if (document.getElementById("actUndo")) {
+        document.getElementById("actUndo").textContent = "拆掉最后一道";
+      }
+    } else {
+      html = `<span>已缝 ${n} / ${units.length} 处</span>`;
+      const live = cur && !cur.sewn ? cur : units.find((u) => !u.sewn && u.n > 0);
+      if (live && live.n > 0) {
+        const pct = Math.round((live.n / live.judge.length) * 100);
+        html += `<span>这一处 <b>${pct}%</b></span>`;
+      }
+      const td = document.getElementById("actToDye");
+      if (td && phase === "tie") td.textContent = "缝好了 · 送去染";
+      const ud = document.getElementById("actUndo");
+      if (ud && phase === "tie") ud.textContent = "挑掉最后一处";
     }
-    return total ? hit / total : 0;
+    if (dips) html += `<span>浸了 <b>${dips}</b> 遍</span>`;
+    if (opened) html += `<span>拆了 <b>${opened}</b> 处</span>`;
+    if (usedColors.size > 1) html += `<span><b>${usedColors.size}</b> 色</span>`;
+    document.getElementById("stat").innerHTML = html;
   }
 
-  /* ---------- 主循环 ---------- */
+  /* ============================================================
+     十三、渲染
+     ============================================================ */
   let frameNo = 0;
-  function frame() {
-    frameNo++;
 
-    ctx.clearRect(0, 0, W, H);
-
-    // 桌面（深色木纹感）
+  function drawDesk() {
     const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#1a1310");
-    bg.addColorStop(1, "#0d0908");
+    bg.addColorStop(0, "#1b1410");
+    bg.addColorStop(0.55, "#130e0b");
+    bg.addColorStop(1, "#0b0807");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-
-    // 布
     ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,.55)";
-    ctx.shadowBlur = 26;
-    ctx.shadowOffsetY = 8;
-    ctx.drawImage(cloth.cv, 0, 0, W, H);
+    ctx.globalAlpha = 0.05;
+    for (let i = 0; i < 9; i++) {
+      ctx.strokeStyle = i % 2 ? "#7a5a3a" : "#3a2a1c";
+      ctx.lineWidth = rnd(1, 3);
+      ctx.beginPath();
+      const y = (i / 9) * H + rnd(-20, 20);
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(W * 0.3, y + rnd(-14, 14), W * 0.7, y + rnd(-14, 14), W, y + rnd(-10, 10));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSketch() {
+    ctx.save();
+    for (const u of units) {
+      if (u.sewn) continue;
+      const active = u === cur || (!cur && u.n > 0);
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = active ? 2 : 1.5;
+      ctx.strokeStyle = active ? "rgba(38,68,120,.78)" : "rgba(38,68,120,.5)";
+      ctx.beginPath();
+      for (let i = 0; i < u.path.length; i++) {
+        const p = u.path[i];
+        i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]);
+      }
+      if (u.p.closed) ctx.closePath();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (u.n > 0) {
+        // 已经落过针的那一段：线是暖的棉线色，压在淡蓝花稿上
+        ctx.strokeStyle = "rgba(96,66,34,.72)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < u.judge.length; i++) {
+          if (u.hit[i]) {
+            const p = u.judge[i];
+            if (started) ctx.lineTo(p[0], p[1]);
+            else { ctx.moveTo(p[0], p[1]); started = true; }
+          } else started = false;
+        }
+        ctx.stroke();
+
+        // 还没落针的那几点，亮成小点——差哪一段一眼看得见，不用瞎猜
+        const pulse = 0.5 + 0.5 * Math.sin(frameNo * 0.1);
+        for (let i = 0; i < u.judge.length; i++) {
+          if (u.hit[i]) continue;
+          const p = u.judge[i];
+          ctx.beginPath();
+          ctx.arc(p[0], p[1], active ? 3.1 : 2.5, 0, TAU);
+          ctx.fillStyle = `rgba(190,124,38,${0.5 + 0.4 * pulse})`;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,250,236,.45)";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  /* 自由模式：布上那几道自己缝的棉线 */
+  function drawStrokes() {
+    const all = drawing ? strokes.concat([drawing]) : strokes;
+    if (!all.length) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const st of all) {
+      const P = st.pts;
+      if (P.length < 2) continue;
+      ctx.beginPath();
+      for (let i = 0; i < P.length; i++) {
+        i ? ctx.lineTo(P[i][0], P[i][1]) : ctx.moveTo(P[i][0], P[i][1]);
+      }
+      ctx.strokeStyle = "rgba(96,70,38,.86)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,248,228,.26)";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      // 针脚：一段一段压出来的横线
+      let acc = 0;
+      for (let i = 1; i < P.length; i++) {
+        const p0 = P[i - 1], p1 = P[i];
+        acc += Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        if (acc > 9.5) {
+          acc = 0;
+          const a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) + Math.PI / 2;
+          ctx.beginPath();
+          ctx.moveTo(p1[0] - Math.cos(a) * 3.2, p1[1] - Math.sin(a) * 3.2);
+          ctx.lineTo(p1[0] + Math.cos(a) * 3.2, p1[1] + Math.sin(a) * 3.2);
+          ctx.strokeStyle = "rgba(72,50,24,.7)";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+      }
+      // 起针点
+      ctx.beginPath();
+      ctx.arc(P[0][0], P[0][1], 3, 0, TAU);
+      ctx.fillStyle = "rgba(140,104,54,.8)";
+      ctx.fill();
+    }
+    if (!strokes.length && !drawing) {
+      // 空布：给一个起手的地方
+      const t = performance.now() / 1000;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.2);
+      ctx.beginPath();
+      ctx.arc(CX, CY, S * (0.12 + 0.012 * pulse), 0, TAU);
+      ctx.strokeStyle = `rgba(120,140,170,${0.1 + 0.1 * pulse})`;
+      ctx.setLineDash([4, 6]);
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(CX, CY, 3.4 + pulse * 2, 0, TAU);
+      ctx.fillStyle = `rgba(150,120,64,${0.3 + 0.3 * pulse})`;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawNeedle() {
+    if (!needle || needle.length < 2) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (let i = 0; i < needle.length; i++) {
+      const p = needle[i];
+      i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]);
+    }
+    ctx.strokeStyle = "rgba(156,126,74,.9)";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,246,222,.4)";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    let acc = 0;
+    for (let i = 1; i < needle.length; i++) {
+      const p0 = needle[i - 1], p1 = needle[i];
+      acc += Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+      if (acc > 11) {
+        acc = 0;
+        const a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) + Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(p1[0] - Math.cos(a) * 3.4, p1[1] - Math.sin(a) * 3.4);
+        ctx.lineTo(p1[0] + Math.cos(a) * 3.4, p1[1] + Math.sin(a) * 3.4);
+        ctx.strokeStyle = "rgba(128,98,54,.85)";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+    }
+    const tip = needle[needle.length - 1];
+    ctx.beginPath();
+    ctx.arc(tip[0], tip[1], 2.6, 0, TAU);
+    ctx.fillStyle = "rgba(230,214,180,.95)";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* 布被抽紧的那一圈：布面被拽向疙瘩，起一圈放射的褶。
+     没有这一层，疙瘩就是「放」在布上的，不是「从布里揪出来」的 */
+  function drawPucker(u, k, g = ctx) {
+    if (k <= 0.02) return;
+    const R = Math.min(u.hw, u.hh);
+    const r0 = R * 0.44;
+    const a0 = clamp(k, 0, 1);
+
+    g.save();
+    g.beginPath(); g.rect(CL, CT, S, S); g.clip();
+
+    // 疙瘩根部的暗：布被拽进去，光线进不去
+    let lg = g.createRadialGradient(u.cx, u.cy, r0 * 0.85, u.cx, u.cy, R * 0.78);
+    lg.addColorStop(0, `rgba(96,96,96,${0.2 * a0})`);
+    lg.addColorStop(0.6, `rgba(104,104,104,${0.08 * a0})`);
+    lg.addColorStop(1, "rgba(110,110,110,0)");
+    g.fillStyle = lg;
+    g.beginPath(); g.arc(u.cx, u.cy, R * 0.78, 0, TAU); g.fill();
+
+    // 放射褶：一亮一暗成对，由内往外张开，越往外越淡
+    const N = 24;
+    for (let i = 0; i < N; i++) {
+      const ang = (i / N) * TAU + u.seed * 11 + (pseudo(u.seed, i + 2) - 0.5) * 0.22;
+      // 褶只在疙瘩根上挤出一点点——布抽紧后，剩下的布是平的
+      const far = r0 * (1.06 + pseudo(u.seed, i + 4) * 0.22) * (0.7 + 0.3 * a0);
+      const wIn = 0.028 + pseudo(u.seed, i + 6) * 0.03;
+      const wOut = wIn * (1.6 + pseudo(u.seed, i + 8));
+      const dark = i % 2 === 0;
+
+      g.beginPath();
+      g.moveTo(u.cx + Math.cos(ang - wIn) * r0, u.cy + Math.sin(ang - wIn) * r0);
+      g.quadraticCurveTo(
+        u.cx + Math.cos(ang - (wIn + wOut) / 2) * far * 0.72,
+        u.cy + Math.sin(ang - (wIn + wOut) / 2) * far * 0.72,
+        u.cx + Math.cos(ang - wOut) * far, u.cy + Math.sin(ang - wOut) * far
+      );
+      g.quadraticCurveTo(
+        u.cx + Math.cos(ang + wOut) * far, u.cy + Math.sin(ang + wOut) * far,
+        u.cx + Math.cos(ang + wIn) * r0, u.cy + Math.sin(ang + wIn) * r0
+      );
+      g.closePath();
+      g.fillStyle = dark
+        ? `rgba(96,96,96,${(0.055 + pseudo(u.seed, i + 10) * 0.055) * a0})`
+        : `rgba(255,255,255,${(0.03 + pseudo(u.seed, i + 12) * 0.04) * a0})`;
+      g.fill();
+    }
+    g.restore();
+  }
+
+  /* 疙瘩：一团被线勒紧的布。
+     不是圆片——是布挤出来的一小坨：轮廓有挤出的瓣，表面全是细褶，
+     褶子一亮一暗，靠明暗看起伏，不靠画线 */
+  function drawKnot(u, k, g = ctx) {
+    if (k <= 0.01) return;
+    const R = Math.min(u.hw, u.hh);
+    const rx = R * 0.46;
+    const ry = Math.max(R * 0.46 * (0.92 + 0.14 * Math.sin(u.seed * 7)), R * 0.34);
+    const sc = 1 + (1 - k) * 0.42;
+
+    g.save();
+    g.globalAlpha = clamp(k * 1.2, 0, 1);
+    g.translate(u.cx, u.cy);
+    g.scale(sc, sc);
+    g.translate(-u.cx, -u.cy);
+
+    // 轮廓：布挤出来的那一坨，不是正圆——有七八个鼓包
+    const N = 120;
+    const lobes = 7;
+    const path = new Path2D();
+    const rad = (a) =>
+      1
+      + 0.06 * Math.sin(a * lobes + u.seed * 9)
+      + 0.035 * Math.sin(a * (lobes + 3) - u.seed * 4)
+      + 0.02 * Math.sin(a * (lobes + 6) + u.seed * 13)
+      + 0.012 * Math.sin(a * 17 + u.seed * 5);
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * TAU;
+      const w = rad(a);
+      const x = u.cx + Math.cos(a) * rx * w;
+      const y = u.cy + Math.sin(a) * ry * w;
+      i ? path.lineTo(x, y) : path.moveTo(x, y);
+    }
+    path.closePath();
+
+    // 贴布面的接触影：很轻，只在下方一点点，不然就浮起来了
+    g.save();
+    g.globalAlpha = 0.26 * k;
+    const sh = g.createRadialGradient(
+      u.cx + rx * 0.06, u.cy + ry * 0.72, rx * 0.1,
+      u.cx + rx * 0.06, u.cy + ry * 0.72, rx * 1.05
+    );
+    sh.addColorStop(0, "rgba(84,64,34,.5)");
+    sh.addColorStop(1, "rgba(84,64,34,0)");
+    g.fillStyle = sh;
+    g.beginPath();
+    g.ellipse(u.cx + rx * 0.06, u.cy + ry * 0.72, rx * 1.0, ry * 0.55, 0, 0, TAU);
+    g.fill();
+    g.restore();
+
+    // 布色：就是那块白布，只是皱起来了。这一层最后按 multiply 叠上去，
+    // 所以这里只写「明暗」，颜色由染液决定——染成什么色，疙瘩就是什么色
+    const base = g.createRadialGradient(
+      u.cx - rx * 0.3, u.cy - ry * 0.34, rx * 0.04,
+      u.cx + rx * 0.14, u.cy + ry * 0.2, Math.max(rx, ry) * 1.4
+    );
+    base.addColorStop(0, "#fffdf7");
+    base.addColorStop(0.3, "#f4f0e6");
+    base.addColorStop(0.58, "#ded8cb");
+    base.addColorStop(0.82, "#b6af9f");
+    base.addColorStop(1, "#928b7a");
+    g.fillStyle = base;
+    g.fill(path);
+
+    g.save();
+    g.clip(path);
+
+    // ① 揉皱的布：短弧，方向乱，长度不一——真实的褶不会有放射的方向感
+    for (let i = 0; i < 34; i++) {
+      const a = pseudo(u.seed, i + 1) * TAU;
+      const rr = 0.12 + pseudo(u.seed, i + 41) * 0.66;
+      const len = 0.14 + pseudo(u.seed, i + 43) * 0.3;
+      const dir = a + (pseudo(u.seed, i + 45) - 0.5) * 2.4;
+      const bend = (pseudo(u.seed, i + 47) - 0.5) * 0.9;
+      const cx0 = u.cx + Math.cos(a) * rx * rr;
+      const cy0 = u.cy + Math.sin(a) * ry * rr;
+      const cx1 = cx0 + Math.cos(dir) * rx * len * 0.5;
+      const cy1 = cy0 + Math.sin(dir) * ry * len * 0.5;
+      const ex = cx0 + Math.cos(dir + bend * 0.4) * rx * len;
+      const ey = cy0 + Math.sin(dir + bend * 0.4) * ry * len;
+      g.beginPath();
+      g.moveTo(cx0, cy0);
+      g.quadraticCurveTo(cx1, cy1, ex, ey);
+      g.lineCap = "round";
+      const dark = pseudo(u.seed, i + 49) > 0.45;
+      g.strokeStyle = dark
+        ? `rgba(92,92,92,${0.06 + pseudo(u.seed, i + 51) * 0.09})`
+        : `rgba(255,255,255,${0.12 + pseudo(u.seed, i + 53) * 0.16})`;
+      g.lineWidth = 1.1 + pseudo(u.seed, i + 55) * 2.6;
+      g.stroke();
+    }
+
+    // ② 横向挤褶：布被勒住，堆起来的一两圈褶，弧度顺着布团
+    for (let r = 0; r < 2; r++) {
+      const t = 0.26 + r * 0.19 + (pseudo(u.seed, r + 90) - 0.5) * 0.05;
+      const sag = 0.16 + pseudo(u.seed, r + 96) * 0.1;
+      g.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const a = (i / 40) * TAU;
+        const wob = 1 + 0.05 * Math.sin(a * 5 + u.seed * 4 + r);
+        const x = u.cx + Math.cos(a) * rx * t * wob;
+        const y = u.cy + Math.sin(a) * ry * t * wob + ry * sag * 0.16;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.strokeStyle = `rgba(113,90,56,${0.1 + pseudo(u.seed, r + 101) * 0.08})`;
+      g.lineWidth = 1.4 + pseudo(u.seed, r + 106) * 1.4;
+      g.stroke();
+      g.translate(0, -1.2);
+      g.strokeStyle = `rgba(255,253,244,${0.14 + pseudo(u.seed, r + 111) * 0.12})`;
+      g.lineWidth = 1.1;
+      g.stroke();
+      g.translate(0, 1.2);
+    }
+
+    // ③ 被线揪住的那一点，陷下去，暗
+    const core = g.createRadialGradient(u.cx, u.cy, 0, u.cx, u.cy, Math.max(rx, ry) * 0.42);
+    core.addColorStop(0, "rgba(72,50,22,.42)");
+    core.addColorStop(0.5, "rgba(88,64,32,.16)");
+    core.addColorStop(1, "rgba(88,64,32,0)");
+    g.fillStyle = core;
+    g.fillRect(u.cx - rx * 2, u.cy - ry * 2, rx * 4, ry * 4);
+
+    // ④ 右下收暗、左上提亮：一个球该有的转过去
+    const lo = g.createLinearGradient(u.cx - rx, u.cy - ry, u.cx + rx, u.cy + ry);
+    lo.addColorStop(0, "rgba(255,255,255,0)");
+    lo.addColorStop(0.5, "rgba(255,255,255,0)");
+    lo.addColorStop(1, "rgba(92,92,92,.26)");
+    g.fillStyle = lo;
+    g.fillRect(u.cx - rx * 2, u.cy - ry * 2, rx * 4, ry * 4);
+
+    // ⑤ 边缘收一圈暗，别描线，让它圆过去
+    const rim = g.createRadialGradient(
+      u.cx, u.cy, Math.min(rx, ry) * 0.6,
+      u.cx, u.cy, Math.max(rx, ry) * 1.02
+    );
+    rim.addColorStop(0, "rgba(80,58,28,0)");
+    rim.addColorStop(0.8, "rgba(80,58,28,.1)");
+    rim.addColorStop(1, "rgba(80,58,28,.3)");
+    g.fillStyle = rim;
+    g.fill(path);
+    g.restore();
+
+    // 勒进去的棉线：从中心结绕到布团底下，只露一段——不横穿整个球
+    g.lineCap = "round";
+    g.beginPath();
+    g.ellipse(u.cx, u.cy + ry * 0.14, rx * 0.86, ry * 0.66, -0.16, Math.PI * 0.08, Math.PI * 0.98);
+    g.strokeStyle = "rgba(58,44,24,.34)";
+    g.lineWidth = 2.4;
+    g.stroke();
+    g.beginPath();
+    g.ellipse(u.cx, u.cy + ry * 0.14 - 1, rx * 0.86, ry * 0.66, -0.16, Math.PI * 0.08, Math.PI * 0.98);
+    g.strokeStyle = "rgba(132,100,58,.62)";
+    g.lineWidth = 1.2;
+    g.stroke();
+
+    // 中心那个结：线从这里抽紧，布就是被这一点揪住的
+    g.beginPath();
+    g.arc(u.cx, u.cy, Math.max(2.2, R * 0.035), 0, TAU);
+    g.fillStyle = "rgba(52,38,20,.5)";
+    g.fill();
+    g.beginPath();
+    g.arc(u.cx - R * 0.008, u.cy - R * 0.012, Math.max(1.2, R * 0.018), 0, TAU);
+    g.fillStyle = "rgba(180,148,96,.55)";
+    g.fill();
+
+    // 线头：从结里抽出来，垂下去
+    const hx = u.cx + rx * 0.46, hy = u.cy + ry * 0.66;
+    g.beginPath();
+    g.moveTo(hx, hy);
+    g.bezierCurveTo(
+      hx + rx * 0.3, hy + ry * 0.9,
+      hx - rx * 0.24, hy + ry * 1.4,
+      hx + rx * 0.02, hy + ry * 2.2
+    );
+    g.strokeStyle = "rgba(122,88,44,.55)";
+    g.lineWidth = 1.4;
+    g.stroke();
+
+    g.restore();
+  }
+  /* 疙瘩层：只画明暗，不画颜色 */
+  function paintKnotLayer() {
+    const g = knotL.ctx;
+    g.clearRect(0, 0, W, H);
+    for (const u of units) {
+      if (!u.sewn) continue;
+      let k = 1;
+      if (u.open) k = 1 - u.openT;
+      else if (u.pull < 1) k = easeOut(u.pull);
+      if (!(u.open && u.openT >= 1)) {
+        drawPucker(u, k, g);
+        drawKnot(u, k, g);
+      }
+      if (u.open) drawCrease(u, g);
+    }
+  }
+
+
+  let lastTS = 0;
+  function frame(ts) {
+    frameNo++;
+    const dt = Math.min(lastTS ? (ts - lastTS) / 1000 : 1 / 60, 0.12);
+    lastTS = ts;
+
+    if (dipPhase !== "idle") {
+      dipT += dt;
+      if (dipPhase === "sink" && dipT > 1.0) { dipPhase = "rub"; dipT = 0; }
+      else if (dipPhase === "rub" && dipT > 1.1) {
+        dipPhase = "lift"; dipT = 0;
+        setHint("提出来拧干——现在是黄的、绿的，还不是蓝的。");
+      } else if (dipPhase === "lift" && dipT > 0.55) {
+        dipPhase = "oxidize"; dipT = 0; oxiT = 0;
+        ShiYi.AudioKit.pluck(294, 1.0, 0.1);
+      } else if (dipPhase === "oxidize") {
+        oxiT = clamp(dipT / 2.0, 0, 1);
+        if (dipT > 2.2) {
+          dipPhase = "idle";
+          afterDip();
+        }
+      }
+    }
+
+    for (const u of units) {
+      if (u.pullT > 0 && u.pull < 1) u.pull = clamp(u.pull + dt / 0.34, 0, 1);
+      if (u.openT > 0 && u.openT < 1) u.openT = clamp(u.openT + dt / 0.42, 0, 1);
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    drawDesk();
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.62)";
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 10;
+    ctx.fillStyle = "#0e0a08";
+    ctx.fillRect(CL, CT, S, S);
     ctx.restore();
 
-    // 染料（只染在布上）
+    ctx.drawImage(cloth.cv, 0, 0, W, H);
+
     ctx.save();
     ctx.globalCompositeOperation = "multiply";
     ctx.drawImage(dye.cv, 0, 0, W, H);
     ctx.restore();
 
-    // 扎结的线
-    TIES.forEach((t) => {
+    // 一进缸布就吃肉：先是染液的黄绿，提出接触空气才往靛蓝走
+    if (dipPhase === "sink" || dipPhase === "rub" || dipPhase === "lift" || dipPhase === "oxidize") {
+      let col = dipRaw, a = 0.8;
+      if (dipPhase === "sink") a = 0.8 * clamp(dipT / 0.55, 0, 1);
+      else if (dipPhase === "oxidize") { col = oxiColor(); a = 0.86; }
       ctx.save();
-      ctx.strokeStyle = "rgba(90,64,36,.45)";
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([4, 4]);
-      const r = t.r0 * 1.05;
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, r, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.moveTo(t.x - r, t.y);
-      ctx.lineTo(t.x + r, t.y);
-      ctx.moveTo(t.x, t.y - r);
-      ctx.lineTo(t.x, t.y + r);
-      ctx.stroke();
+      ctx.globalCompositeOperation = "multiply";
+      ctx.globalAlpha = a;
+      paintRegion(ctx, dipRegion.id, col);
       ctx.restore();
-    });
-
-    // 每 12 帧量一次覆盖率
-    if (!solved && frameNo % 12 === 0) {
-      coverage = measure();
-      const pct = Math.round(coverage * 100);
-      if (coverage >= 0.3) {
-        solved = true;
-        hint.textContent = "这匹布是你的了 · 扎结处留白共 " + TIES.length + " 处";
-        ShiYi.completeGame("tiedye", { delay: 800 });
-      } else if (coverage > 0.02) {
-        hint.textContent = "已染 " + pct + "% · 再往空白处按一按";
-      }
     }
+
+    if (dipPhase === "sink" || dipPhase === "rub") {
+      const k = dipPhase === "sink" ? clamp(dipT / 1.0, 0, 1) : 1;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(CL, CT, S, S); ctx.clip();
+      ctx.globalAlpha = 0.2 * k;
+      ctx.fillStyle = "rgba(18,44,58,.5)";
+      ctx.fillRect(CL, CT, S, S);
+      ctx.globalAlpha = 0.18 * k;
+      for (let i = 0; i < 9; i++) {
+        const y = CT + ((i * 83 + frameNo * 0.7) % S);
+        const gg = ctx.createLinearGradient(CL, y, CR, y);
+        gg.addColorStop(0, "rgba(180,215,255,0)");
+        gg.addColorStop(0.5, "rgba(196,228,255,.5)");
+        gg.addColorStop(1, "rgba(180,215,255,0)");
+        ctx.fillStyle = gg;
+        ctx.fillRect(CL, y, S, 2 + Math.sin(i) * 1.2);
+      }
+      ctx.restore();
+    }
+
+    if (phase === "tie") {
+      if (mode === "free") drawStrokes();
+      else { drawSketch(); drawNeedle(); }
+    }
+
+    /* 疙瘩与布褶画在单独一层，按 multiply 叠上去：
+       它们只贡献明暗，颜色永远跟着染液走。
+       所以染成靛蓝时，疙瘩就是靛蓝的布团，不会变成一块白亮的贴纸 */
+    paintKnotLayer();
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(knotL.cv, 0, 0, W, H);
+    ctx.restore();
+
+    for (const u of units) {
+      if (!u.open || u.openT >= 1) continue;
+      const t = u.openT;
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = "rgba(142,106,58,.7)";
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 3; i++) {
+        const a = u.seed * 6 + i * 2.2 + t * 2.4;
+        const r0 = 0.6 + t * 0.9;
+        ctx.beginPath();
+        ctx.moveTo(u.cx + Math.cos(a) * u.hw * 0.4, u.cy + Math.sin(a) * u.hh * 0.4);
+        ctx.quadraticCurveTo(
+          u.cx + Math.cos(a - 0.3) * u.hw * r0, u.cy + Math.sin(a - 0.3) * u.hh * r0,
+          u.cx + Math.cos(a + 0.2) * u.hw * r0 * 1.25, u.cy + Math.sin(a + 0.2) * u.hh * r0 * 1.25
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (dips > 0 || dipPhase !== "idle") {
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      ctx.drawImage(mottle.cv, 0, 0, W, H);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = "overlay";
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(weft.cv, 0, 0, W, H);
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(CL, CT, S, S); ctx.clip();
+    const E = S * 0.05;
+    let vg = ctx.createLinearGradient(0, CT, 0, CT + E);
+    vg.addColorStop(0, "rgba(60,42,22,.24)"); vg.addColorStop(1, "rgba(60,42,22,0)");
+    ctx.fillStyle = vg; ctx.fillRect(CL, CT, S, E);
+    vg = ctx.createLinearGradient(0, CB, 0, CB - E);
+    vg.addColorStop(0, "rgba(60,42,22,.24)"); vg.addColorStop(1, "rgba(60,42,22,0)");
+    ctx.fillStyle = vg; ctx.fillRect(CL, CB - E, S, E);
+    vg = ctx.createLinearGradient(CL, 0, CL + E, 0);
+    vg.addColorStop(0, "rgba(60,42,22,.2)"); vg.addColorStop(1, "rgba(60,42,22,0)");
+    ctx.fillStyle = vg; ctx.fillRect(CL, CT, E, S);
+    vg = ctx.createLinearGradient(CR, 0, CR - E, 0);
+    vg.addColorStop(0, "rgba(60,42,22,.2)"); vg.addColorStop(1, "rgba(60,42,22,0)");
+    ctx.fillStyle = vg; ctx.fillRect(CR - E, CT, E, S);
+    ctx.restore();
 
     requestAnimationFrame(frame);
   }
 
-  /* ---------- 交互 ---------- */
-  let painting = false;
-  let lastPt = null;
-  let lastTime = 0;
-
+  /* ============================================================
+     十四、交互
+     ============================================================ */
   function toLocal(e) {
     const r = cv.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
     return {
-      x: ((e.clientX - r.left) / r.width) * W,
-      y: ((e.clientY - r.top) / r.height) * H,
+      x: ((t.clientX - r.left) / r.width) * W,
+      y: ((t.clientY - r.top) / r.height) * H,
     };
   }
 
-  function paint(x, y, force) {
-    const now = performance.now();
-    if (!force && now - lastTime < 34) return;
-    lastTime = now;
+  const inCloth = (x, y) => x > CL + 4 && x < CR - 4 && y > CT + 4 && y < CB - 4;
 
-    if (lastPt) {
-      const d = Math.hypot(x - lastPt.x, y - lastPt.y);
-      const steps = Math.max(1, Math.min(4, Math.round(d / 18)));
-      for (let i = 1; i <= steps; i++) {
-        stain(
-          lastPt.x + ((x - lastPt.x) * i) / steps,
-          lastPt.y + ((y - lastPt.y) * i) / steps,
-          26 + Math.random() * 8,
-          current.c
-        );
+  function onDown(e) {
+    if (phase === "untie") {
+      const p = toLocal(e);
+      for (const u of units) {
+        if (!u.sewn || u.open) continue;
+        if (Math.hypot((p.x - u.cx) / (u.hw * 1.4), (p.y - u.cy) / (u.hh * 1.4)) < 1.2) { pickKnot(u); return; }
       }
-    } else {
-      stain(x, y, 30, current.c);
+      setHint("点在疙瘩上。挑开一处，白就露一处。");
+      return;
     }
-    lastPt = { x, y };
+    if (phase !== "tie") return;
+    e.preventDefault();
+    dragging = true;
+    const p = toLocal(e);
+
+    if (mode === "free") {
+      if (!inCloth(p.x, p.y)) return;
+      if (strokes.length >= 8 && !drawing) {
+        setHint("扎太多了。八处就是一方巾的极限——再多就糊成一片。");
+        return;
+      }
+      drawing = { pts: [[p.x, p.y]] };
+      ShiYi.AudioKit.noise(0.05, 0.03);
+      return;
+    }
+    startStitch(p.x, p.y);
   }
 
-  cv.addEventListener("pointerdown", (e) => {
-    painting = true;
-    lastPt = null;
-    cv.setPointerCapture(e.pointerId);
+  function onMove(e) {
+    if (!dragging || phase !== "tie") return;
+    e.preventDefault();
     const p = toLocal(e);
-    paint(p.x, p.y, true);
-    ShiYi.AudioKit.noise(0.12, 0.04);
-  });
-
-  cv.addEventListener("pointermove", (e) => {
-    if (!painting) return;
-    const p = toLocal(e);
-    paint(p.x, p.y, false);
-  });
-
-  function stop() {
-    painting = false;
-    lastPt = null;
+    if (mode === "free") {
+      if (!drawing) return;
+      const last = drawing.pts[drawing.pts.length - 1];
+      if (Math.hypot(p.x - last[0], p.y - last[1]) < 3.5) return;
+      drawing.pts.push([p.x, p.y]);
+      return;
+    }
+    if (!cur) return;
+    moveStitch(p.x, p.y);
   }
-  cv.addEventListener("pointerup", stop);
-  cv.addEventListener("pointercancel", stop);
-  cv.addEventListener("pointerleave", stop);
 
-  /* ---------- 染料选择 ---------- */
-  const bar = document.getElementById("dyes");
-  DYES.forEach((d, i) => {
-    const b = document.createElement("button");
-    b.className = "dye" + (i === 0 ? " on" : "");
-    b.style.background = d.c;
-    b.title = d.name;
-    b.setAttribute("aria-label", d.name);
-    b.onclick = () => {
-      current = d;
-      [...bar.children].forEach((c) => c.classList.remove("on"));
-      b.classList.add("on");
-      ShiYi.AudioKit.pluck(520 + i * 60, 0.35, 0.1);
-    };
-    bar.appendChild(b);
-  });
+  function onUp() {
+    dragging = false;
+    if (mode === "free" && drawing) {
+      const P = drawing.pts;
+      let len = 0;
+      for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      if (P.length > 2 && len > S * 0.035) {
+        strokes.push(drawing);
+        ShiYi.AudioKit.noise(0.08, 0.04);
+        const left = 8 - strokes.length;
+        setHint(left > 0
+          ? "这一道缝好了。再缝几道，或者在旁边再缝一圈——扎的地方不一样，出来的花就不一样。"
+          : "缝满了。抽紧线头，送去染。");
+      } else if (P.length && strokes.length < 8) {
+        // 就地一撮：不打圈不划线，捏起一点布扎住，出来是一小团云
+        const cx0 = P[0][0], cy0 = P[0][1];
+        const r0 = S * 0.038;
+        const pts = [];
+        for (let i = 0; i <= 12; i++) {
+          const a = (i / 12) * TAU;
+          pts.push([cx0 + Math.cos(a) * r0, cy0 + Math.sin(a) * r0]);
+        }
+        strokes.push({ pts });
+        ShiYi.AudioKit.noise(0.06, 0.03);
+        setHint("撮了一小撮。也可以按住拖动，画圈画线——扎成什么形状，拆开就是什么花。");
+      }
+      drawing = null;
+      updateStat();
+      return;
+    }
+    endStitch();
+  }
 
-  /* ---------- 启动 ---------- */
+  cv.addEventListener("mousedown", onDown);
+  cv.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+  cv.addEventListener("touchstart", onDown, { passive: false });
+  cv.addEventListener("touchmove", onMove, { passive: false });
+  window.addEventListener("touchend", onUp);
+
+  /* ============================================================
+     十五、界面
+     ============================================================ */
+  const MODES = [
+    { id: "template", name: "照花稿扎", sub: "五种老技法" },
+    { id: "free", name: "自己随手扎", sub: "想怎么缝就怎么缝" },
+  ];
+
+  function buildModes() {
+    const el = document.getElementById("modes");
+    el.innerHTML = "";
+    MODES.forEach((m) => {
+      const b = document.createElement("button");
+      b.innerHTML = `${m.name}<small>${m.sub}</small>`;
+      if (m.id === mode) b.classList.add("on");
+      b.onclick = () => {
+        if (phase !== "tie") return;
+        [...el.children].forEach((c) => c.classList.remove("on"));
+        b.classList.add("on");
+        mode = m.id;
+        document.body.dataset.mode = m.id;
+        buildUnits();
+        updateStat();
+        if (mode === "free") {
+          setHint("布是空的。手指在上面画——画一个圈，就是缝一圈；画一道线，就是缝一道。画完抽紧。");
+        } else {
+          setHint(`「${patt.name}」的花稿刷上布了。沿淡蓝的线缝，缝完抽紧。`);
+        }
+        ShiYi.AudioKit.noise(0.12, 0.05);
+      };
+      el.appendChild(b);
+    });
+  }
+
+  function buildTabs() {
+    const el = document.getElementById("tabs");
+    el.innerHTML = "";
+    PATTERNS.forEach((p, i) => {
+      const b = document.createElement("button");
+      b.innerHTML = `${p.name}<small>${p.sub}</small>`;
+      if (i === 0) b.classList.add("on");
+      b.onclick = () => {
+        if (phase !== "tie") return;
+        [...el.children].forEach((c) => c.classList.remove("on"));
+        b.classList.add("on");
+        patt = p;
+        buildUnits();
+        updateStat();
+        setHint(`「${p.name}」的花稿刷上布了。沿淡蓝的线缝，缝完抽紧——拆开才知道扎出了什么。`);
+        ShiYi.AudioKit.noise(0.12, 0.05);
+      };
+      el.appendChild(b);
+    });
+  }
+
+  function buildDyes() {
+    const el = document.getElementById("dyes");
+    el.innerHTML = "";
+    DYES.forEach((d, i) => {
+      const b = document.createElement("button");
+      b.className = "dye" + (i === 0 ? " on" : "");
+      b.style.background = d.c;
+      b.dataset.dye = d.name;
+      b.title = `${d.name} · ${d.src}`;
+      b.onclick = () => {
+        [...el.children].forEach((c) => c.classList.remove("on"));
+        b.classList.add("on");
+        current = d;
+        manualPick = true;
+        plan = null;
+        [...document.getElementById("plans").children].forEach((c) => c.classList.remove("on"));
+        updateMix();
+        const blue = d.fam === "blue";
+        setHint(`${d.name}：${d.src}。${blue ? "板蓝根发酵的靛缸，出缸是黄绿的，氧化才转蓝。" : "这缸染液出缸也是黄橙的，晾一晾才显色。"}选好下法，再按下去。`);
+      };
+      el.appendChild(b);
+    });
+  }
+
+  function buildRegions() {
+    const el = document.getElementById("regions");
+    el.innerHTML = "";
+    REGIONS.forEach((r, i) => {
+      const b = document.createElement("button");
+      b.className = r.id === "all" ? "on" : "";
+      b.textContent = r.name;
+      b.dataset.region = r.id;
+      b.onclick = () => {
+        [...el.children].forEach((c) => c.classList.remove("on"));
+        b.classList.add("on");
+        region = r;
+        manualPick = true;
+        updateMix();
+        setHint(
+          r.id === "all"
+            ? "整幅按进缸里，一色吃满。"
+            : `只把「${r.name.replace("蘸", "")}」按进染液，其余露在空气里。交界处会互相渗——一块布上出两个色。`
+        );
+      };
+      el.appendChild(b);
+    });
+  }
+
+  // 点了剧本后，色板和下法跟着亮到该亮的那一个
+  function syncDyeUI() {
+    [...document.getElementById("dyes").children].forEach((b) =>
+      b.classList.toggle("on", b.dataset.dye === current.name)
+    );
+    [...document.getElementById("regions").children].forEach((b) =>
+      b.classList.toggle("on", b.dataset.region === region.id)
+    );
+    updateMix();
+  }
+
+  /* 布上一色 + 缸里一色 = 出来一色。玩家下缸前就能看见会混成什么 */
+  function updateMix() {
+    const el = document.getElementById("mixbar");
+    if (!el) return;
+    const same = lastDipColor && current.c === lastDipColor && clothBase;
+    const out = clothBase
+      ? same ? darkenC(clothBase, 0.84) : dyeMix(clothBase, current.c, dipStrength())
+      : current.c;
+    el.innerHTML =
+      `<s class="${clothBase ? "" : "void"}" style="${clothBase ? `background:${clothBase}` : ""}"></s>` +
+      `<em>布上</em><em>＋</em>` +
+      `<s style="background:${current.c}"></s><em>${current.name}</em><em>＝</em>` +
+      `<s style="background:${out}"></s><b>${!clothBase ? "白布吃这色" : same ? "再沉一层" : "套出这色"}</b>`;
+  }
+
+  function updatePlanHint() {
+    if (!plan) return;
+    const left = plan.seq.length - planStep;
+    if (left <= 0) {
+      setHint(`「${plan.name}」这套走完了。要再压一层，自己挑缸、挑下法。`, true);
+      plan = null;
+      document.getElementById("actDip").textContent = "再浸一遍";
+      return;
+    }
+    const s = plan.seq[planStep];
+    const r = REGIONS.find((x) => x.id === s.region);
+    document.getElementById("actDip").textContent = `第 ${planStep + 1} 步 · ${s.dye}`;
+    syncDyeUI();
+    setHint(`「${plan.name}」第 ${planStep + 1} 步：${s.dye} 缸，${r.name}。按下去。`);
+  }
+
+  function buildPlans() {
+    const el = document.getElementById("plans");
+    el.innerHTML = "";
+    PLANS.forEach((p, i) => {
+      const b = document.createElement("button");
+      b.className = "plan";
+      b.innerHTML = `<i>${p.cs.map((c) => `<b style="background:${c}"></b>`).join("")}</i>${p.name}`;
+      b.onclick = () => {
+        [...el.children].forEach((c) => c.classList.remove("on"));
+        b.classList.add("on");
+        plan = p;
+        planStep = dips;          // 已经浸过几遍，就从第几缸接着走
+        manualPick = false;
+        if (planStep >= p.seq.length) {
+          setHint(`「${p.name}」的几缸已经走完了。挑一缸，自己再加一层。`);
+          return;
+        }
+        document.getElementById("sub").textContent = p.note;
+        updatePlanHint();
+        ShiYi.AudioKit.noise(0.1, 0.05);
+      };
+      el.appendChild(b);
+    });
+  }
+
+  document.getElementById("actUndo").onclick = () => {
+    if (phase !== "tie") return;
+    if (mode === "free") {
+      if (!strokes.length) { setHint("布上还没有线。"); return; }
+      strokes.pop();
+      updateStat();
+      setHint("这一道拆了。缝错了就拆——扎染落针之前都能改。");
+      ShiYi.AudioKit.noise(0.14, 0.05);
+      return;
+    }
+    for (let i = units.length - 1; i >= 0; i--) {
+      const u = units[i];
+      if (u.sewn) { u.sewn = false; u.pull = 0; u.pullT = 0; u.hit.fill(0); u.n = 0; break; }
+      if (u.n > 0) { u.hit.fill(0); u.n = 0; break; }
+    }
+    cur = null; needle = null;
+    updateStat();
+    setHint("线挑掉了。扎多的那几针也作废——扎染就是这样，扎错了只能拆。");
+    ShiYi.AudioKit.noise(0.14, 0.05);
+  };
+
+  document.getElementById("actToDye").onclick = () => {
+    if (phase !== "tie") return;
+    if (mode === "free") {
+      if (strokes.length) {
+        units = unitsFromStrokes();
+        units.forEach((u) => { u.sewn = true; u.pullT = 0.0001; u.pull = 0; });
+      } else {
+        units = [];
+      }
+    }
+    phase = "dye";
+    document.body.dataset.phase = "dye";
+    document.getElementById("sub").textContent =
+      "挑一缸染液，挑一个下法：整幅泡是一色，半幅蘸就出两色。颜色可以一层层叠——蓝上叠黄转绿，蓝上叠红转紫。";
+    const n = sewnCount();
+    const un = units.filter((u) => !u.sewn).length;
+    if (!n) setHint("一处都没扎，那染出来就是整片纯色。也挺好看。");
+    else if (un) setHint(`还有 ${un} 处没缝满——那几处抽不紧，染出来不会有花。先浸也行，回头还能再扎一轮。`);
+    else setHint("先浸一遍。别急，往复浸，颜色一遍比一遍沉。");
+    ShiYi.AudioKit.noise(0.3, 0.05);
+    document.getElementById("actUntie").disabled = true;
+    document.getElementById("actDip").textContent = "浸进染缸";
+    updateMix();
+    updateStat();
+  };
+
+  document.getElementById("actDip").onclick = dip;
+
+  function startUntie() {
+    if (phase !== "dye") return;
+    if (dips === 0) { setHint("还没下过缸，整块布还是白的。先浸一遍。"); return; }
+    if (!units.some((u) => u.sewn)) { finishUntie(); return; }
+    phase = "untie";
+    document.body.dataset.phase = "untie";
+    setHint("点疙瘩，把线挑开。一处一处来——挑开一处，白就露一处。");
+    ShiYi.AudioKit.noise(0.2, 0.05);
+  }
+  document.getElementById("actUntie").onclick = startUntie;
+
+  document.getElementById("actAgain").onclick = () => {
+    round = 2;
+    phase = "tie";
+    document.body.dataset.phase = "tie";
+    document.body.dataset.done = "0";
+    document.getElementById("sub").textContent =
+      "再缝一轮。这一遍扎紧的地方染不进去，露出的是底下那一层的颜色。";
+    const btn = document.getElementById("actDip");
+    btn.disabled = false;
+    btn.textContent = "再浸一遍";
+    document.getElementById("actUntie").disabled = true;
+    const keepBase = clothBase;      // 第一轮的布色留着，第二轮是往上叠
+    const keepColors = new Set(usedColors);
+    prevBase = keepBase;
+    resetDip();
+    buildUnits();
+    keepColors.forEach((c) => usedColors.add(c));
+    clothBase = keepBase;
+    dipTarget = null;
+    plan = null;
+    planStep = 0;
+    manualPick = false;
+    [...document.getElementById("plans").children].forEach((c) => c.classList.remove("on"));
+    dips = 0;
+    lastDipColor = null;
+    updateMix();
+    updateStat();
+    setHint("再挑一处，缝了抽紧。这一遍染下去，是叠在旧颜色上的——扎紧的地方，旧色才露得出来。");
+  };
+
+  document.getElementById("actReset").onclick = () => location.reload();
+
+  /* ============================================================
+     十六、启动
+     ============================================================ */
   paintCloth();
-  paintMask();
+  paintWeft();
+  paintMottle();
+  document.body.dataset.mode = mode;
+  buildUnits();
+  buildModes();
+  buildTabs();
+  buildDyes();
+  buildRegions();
+  buildPlans();
+  updateMix();
+  updateStat();
+  setHint("布上的淡蓝线是花稿。按住它走一遍，针脚落满，线一抽就成疙瘩。");
+
+  /* 调试钩子：只在 ?dbg 下挂出来，供截图脚本直接跳阶段 */
+  if (location.search.includes("dbg")) {
+    window.__dbg = {
+      sew() {
+        units.forEach((u) => { u.sewn = true; u.pull = 1; u.n = u.judge.length; });
+        updateStat();
+      },
+      toDye() {
+        phase = "dye";
+        document.body.dataset.phase = "dye";
+        document.getElementById("actUntie").disabled = false;
+      },
+      dye(n = 2, col = "#284d84") {
+        clothBase = null;
+        for (let i = 0; i < n; i++) {
+          const t = dyeMix(clothBase, col, clothBase ? 0.6 : 1);
+          const c = dye.ctx;
+          c.save();
+          c.globalAlpha = clothBase ? 0.82 : 0.97;
+          paintRegion(c, "all", t);
+          c.restore();
+          clothBase = t;
+        }
+        dipTarget = clothBase;
+        dips = n;
+        updateMix();
+        updateStat();
+      },
+      // 一次完整下缸（跳过动画），给截图和回归用
+      quickDip(dyeName, regId) {
+        const d = DYES.find((x) => x.name === dyeName) || current;
+        const r = REGIONS.find((x) => x.id === regId) || region;
+        current = d; region = r; dipRegion = r;
+        dipColor = d.c; dipRaw = d.raw; dipMid = d.mid; dipName = d.name;
+        sameDip = lastDipColor === d.c;
+        dipTarget = sameDip && clothBase ? darkenC(clothBase, 0.84) : dyeMix(clothBase, d.c, dipStrength());
+        applyDip();
+        lastDipColor = d.c;
+        dips++;
+        usedColors.add(d.name);
+        updateMix();
+        updateStat();
+        return { out: dipTarget, base: clothBase, dips };
+      },
+      regions() { return REGIONS.map((r) => r.id); },
+      dyes() { return DYES.map((d) => ({ name: d.name, c: d.c })); },
+      mix(a, b, k = 0.68) { return dyeMix(a, b, k); },
+      plan(i) {
+        const b = document.getElementById("plans").children[i];
+        if (b) b.click();
+      },
+      untie() {
+        units.forEach((u) => { u.open = true; u.openT = 1; digHole(u); });
+        updateStat();
+      },
+      probe() {
+        const d = dye.ctx.getImageData(Math.round(CX * dpr), Math.round(CY * dpr), 1, 1).data;
+        const m = ctx.getImageData(Math.round(CX * dpr), Math.round(CY * dpr), 1, 1).data;
+        return { dye: [d[0], d[1], d[2], d[3]], main: [m[0], m[1], m[2], m[3]] };
+      },
+      resetDye() {
+        dye.ctx.clearRect(0, 0, W, H);
+        dips = 0;
+        clothBase = null;
+        dipTarget = null;
+        dipRegion = REGIONS[0];
+        updateMix();
+        updateStat();
+      },
+      rain(col = "#284d84") {
+        // 半氧化的中间态
+        const c = dye.ctx;
+        c.save();
+        c.globalAlpha = 0.9;
+        paintRegion(c, "all", col);
+        c.restore();
+        clothBase = col;
+        updateMix();
+      },
+      patt(id) {
+        const p = PATTERNS.find((x) => x.id === id);
+        if (p) {
+          patt = p;
+          [...document.getElementById("tabs").children].forEach((b, i) => b.classList.toggle("on", PATTERNS[i] === p));
+          buildUnits();
+          updateStat();
+        }
+      },
+      mode(id) {
+        mode = id;
+        document.body.dataset.mode = id;
+        buildUnits();
+        updateStat();
+      },
+      stroke(kind) {
+        const pts = [];
+        if (kind === "circle") {
+          for (let i = 0; i <= 72; i++) {
+            const a = (i / 72) * TAU;
+            pts.push([CX + Math.cos(a) * S * 0.16, CY - S * 0.13 + Math.sin(a) * S * 0.16]);
+          }
+        } else if (kind === "wave") {
+          for (let i = 0; i <= 60; i++) {
+            const t = i / 60;
+            pts.push([CL + S * 0.16 + t * S * 0.68, CY + S * 0.19 + Math.sin(t * Math.PI * 2.4) * S * 0.055]);
+          }
+        } else if (kind === "blob") {
+          for (let i = 0; i <= 64; i++) {
+            const a = (i / 64) * TAU;
+            const r = S * (0.15 + 0.035 * Math.sin(a * 3) + 0.02 * Math.sin(a * 5 + 1));
+            pts.push([CL + S * 0.735 + Math.cos(a) * r, CY + S * 0.185 + Math.sin(a) * r]);
+          }
+        } else if (kind === "line") {
+          for (let i = 0; i <= 40; i++) {
+            const t = i / 40;
+            pts.push([CL + S * 0.2 + t * S * 0.6, CT + S * 0.2 + t * S * 0.02]);
+          }
+        }
+        strokes.push({ pts });
+        updateStat();
+      },
+      units() {
+        return units.map((u) => ({ cx: Math.round(u.cx), cy: Math.round(u.cy), hw: Math.round(u.hw), hh: Math.round(u.hh), open: u.open, id: u.p.id }));
+      },
+      state() {
+        return {
+          phase, mode, dips, dipPhase, tol: TOL(),
+          base: clothBase, region: region.id, target: dipTarget,
+          units: units.map((u) => ({ n: u.n, L: u.judge.length, sewn: u.sewn, judge0: u.judge[0].map(Math.round) })),
+        };
+      },
+      pull() {
+        units = unitsFromStrokes();
+        units.forEach((u) => { u.sewn = true; u.pullT = 0.0001; u.pull = 0; });
+        phase = "dye";
+        document.body.dataset.phase = "dye";
+        updateStat();
+      },
+    };
+  }
+
   requestAnimationFrame(frame);
 })();
 </script>

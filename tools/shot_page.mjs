@@ -1,0 +1,14 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
+import puppeteer from 'puppeteer-core';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox','--disable-gpu','--allow-file-access-from-files'] });
+const pg = await b.newPage();
+await pg.setViewport({ width: 1280, height: 1400, deviceScaleFactor: 1 });
+const errs=[]; pg.on('pageerror', e=>errs.push(e.message));
+await pg.goto('file://' + path.resolve(__dirname, '../games/tiedye.html'), { waitUntil: 'load' });
+await sleep(800);
+await pg.screenshot({ path: path.join(__dirname, 'out', 'page_tie.png'), fullPage: true });
+console.log('ERR', errs.length?errs:'none');
+await b.close();

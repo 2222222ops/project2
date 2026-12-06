@@ -8,6 +8,101 @@
 <link rel="stylesheet" href="../assets/style.css">
 <style>
   .canvas-box canvas { cursor: crosshair; }
+
+  /* 选样子 */
+  .pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 0 auto 16px;
+    max-width: 760px;
+    padding: 0 16px;
+  }
+  .pick button {
+    appearance: none;
+    border: 1px solid rgba(201, 162, 39, 0.28);
+    background: rgba(201, 162, 39, 0.05);
+    color: rgba(242, 233, 216, 0.66);
+    font-family: var(--serif);
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    padding: 8px 16px 7px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: 0.22s ease;
+    line-height: 1.3;
+  }
+  .pick button small {
+    display: block;
+    font-family: var(--sans);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    opacity: 0.55;
+    margin-top: 2px;
+  }
+  .pick button:hover { border-color: rgba(201, 162, 39, 0.6); color: var(--gold-lt); }
+  .pick button.on {
+    border-color: var(--gold);
+    background: rgba(201, 162, 39, 0.16);
+    color: var(--gold-lt);
+    box-shadow: 0 0 18px rgba(201, 162, 39, 0.16);
+  }
+
+  /* 展开按钮 */
+  .act {
+    display: flex;
+    justify-content: center;
+    margin: 18px 0 0;
+  }
+  .act .btn { min-width: 168px; }
+
+  /* 进度：画在纸上会被小屏放大后裁掉，干脆挪到纸下面 */
+  .meter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(260px, 72%);
+    margin: 16px auto 0;
+    font-family: var(--sans);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: rgba(242, 233, 216, 0.46);
+  }
+  .meter i {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(201, 162, 39, 0.18);
+    overflow: hidden;
+  }
+  .meter i b {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #a83a25, #d4693f);
+    transition: width 0.16s ease;
+  }
+  .meter span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 560px) {
+    .pick { gap: 6px; }
+    .pick button { font-size: 13px; padding: 7px 11px 6px; }
+    .pick button small { font-size: 9px; }
+  }
+
+  /* 小屏：纸本来就只占中间一块，整张缩进 358px 里，
+     眼睛的孔只剩十七像素，手指根本绕不动。放大 1.6 倍，
+     左右多出来的是折痕外的空白与纸缘外的背景，裁掉不心疼 */
+  @media (max-width: 620px) {
+    .canvas-box { padding: 0; overflow-x: hidden; }
+    .canvas-box canvas {
+      width: 160%;
+      margin-left: -30%;
+      height: auto;
+      border-radius: 0;
+    }
+  }
 </style>
 </head>
 <body>
@@ -22,13 +117,31 @@
 <main class="stage">
   <div class="stage-head">
     <h2>一刀不断</h2>
-    <p class="sub">
-      纸已经折成六折。按住鼠标，顺着三条虚线剪下去——剪完它自己会展开。
+    <p class="sub" id="sub">
+      挑一个样子，纸已经折好。外轮廓走一遍；要挖掉的孔，也得自己绕着剪一圈——
+      剪透了那块纸才掉下来，不剪就是一张实心的。
     </p>
+  </div>
+
+  <div class="pick" id="pick">
+    <button data-t="cat" class="on">小猫<small>对折</small></button>
+    <button data-t="butterfly">蝴蝶<small>对折</small></button>
+    <button data-t="flower">团花<small>六折</small></button>
+    <button data-t="snow">雪花<small>六折</small></button>
+    <button data-t="free">自由剪<small>不引导</small></button>
   </div>
 
   <div class="canvas-box">
     <canvas id="cv"></canvas>
+  </div>
+
+  <div class="meter" id="meter">
+    <i><b></b></i>
+    <span>已剪 0%</span>
+  </div>
+
+  <div class="act">
+    <button class="btn solid" id="unfoldBtn" disabled>展开</button>
   </div>
 
   <p class="hint" id="hint">按住并沿虚线拖动</p>
@@ -36,6 +149,9 @@
   <div class="fact">
     <b>中国剪纸</b>，2009 年列入联合国教科文组织人类非遗名录。真正的剪法是把纸折起来剪，
     剪的时候只看见一小块，展开才知道成了什么。所以老手说：<b>剪之前，心里得先有那张纸</b>。
+    折法不同，展开的路数也不同——对折出来的是左右对称的一张脸，六折出来的是转着圈重复的团花。
+    剪里头的孔是另一回事：剪刀尖扎进纸里（叫<b>扎剪</b>），绕着要挖掉的那块转一圈，纸才整块落下来。
+    而且对折的纸上只要剪半个圆，展开就是一个整圆——所以猫的鼻子是这样剪的。
   </div>
 </main>
 
@@ -45,11 +161,16 @@
   /* ================= 画布 ================= */
   const W = 1000, H = 560;
   const CX = 500, CY = 290, R = 238;
-  const SPAN = 60;            // 六折 → 每折 60°
 
   const cv = document.getElementById("cv");
   const ctx = cv.getContext("2d");
   const hint = document.getElementById("hint");
+  const sub = document.getElementById("sub");
+  const btn = document.getElementById("unfoldBtn");
+  const meter = document.getElementById("meter");
+  const meterBar = meter.querySelector("b");
+  const meterTxt = meter.querySelector("span");
+  let meterLast = -1;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   cv.width = W * dpr;
@@ -64,57 +185,268 @@
   oc.scale(dpr, dpr);
 
   const rad = (d) => (d * Math.PI) / 180;
-  const A0 = -90 - SPAN / 2, A1 = -90 + SPAN / 2;
 
-  /* ================= 剪线 ================= */
-  // 每条线由采样点组成，点被"剪过"后标记 done
-  function makeLine(fnAngle, fnRadius, steps) {
-    const pts = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const a = rad(fnAngle(t));
-      const r = fnRadius(t);
-      pts.push({
-        x: CX + Math.cos(a) * r,
-        y: CY + Math.sin(a) * r,
-        done: false,
-      });
-    }
-    return pts;
+  /* ============================================================
+     图案模板
+     fold  : 展开成几片（2=对折镜像，6=六折旋转）
+     span  : 折起后看到的扇形角度
+     center: 扇形的中心方向（度，0 为正右，-90 为正上）
+     lines : 剪线，每条给一个 at(t) → {a, r}
+             a 是相对中心的角度偏移，r 是半径系数（0~1）
+     ============================================================ */
+
+  // 关键点插值：pairs = [[t, a, r], ...]
+  function spline(pairs) {
+    return (t) => {
+      t = Math.max(0, Math.min(1, t));
+      for (let i = 1; i < pairs.length; i++) {
+        if (t <= pairs[i][0] || i === pairs.length - 1) {
+          const [t0, a0, r0] = pairs[i - 1];
+          const [t1, a1, r1] = pairs[i];
+          const u = t1 === t0 ? 0 : (t - t0) / (t1 - t0);
+          const s = u * u * (3 - 2 * u); // smoothstep，转角不生硬
+          return { a: a0 + (a1 - a0) * s, r: r0 + (r1 - r0) * s };
+        }
+      }
+      return { a: pairs[0][1], r: pairs[0][2] };
+    };
   }
 
-  const LINES = [
-    // 内圈：中心的小花
-    makeLine(
-      (t) => A0 + 4 + (SPAN - 8) * t,
-      (t) => R * (0.30 + 0.055 * Math.sin(t * Math.PI * 4)),
-      90
-    ),
-    // 中圈：花瓣
-    makeLine(
-      (t) => A0 + 1 + (SPAN - 2) * t,
-      (t) => R * (0.60 + 0.085 * Math.abs(Math.sin(t * Math.PI * 3))),
-      120
-    ),
-    // 外圈：锯齿花边
-    makeLine(
-      (t) => A0 + (SPAN) * t,
-      (t) => R * (0.86 + 0.05 * Math.sign(Math.sin(t * Math.PI * 7) || 1)),
-      140
-    ),
-  ];
+  // 轮廓点 → 密集曲线：Catmull-Rom，拐角圆润但形状跟手画的一样准
+  function smooth(pts, k = 14) {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2] || pts[i + 1];
+      for (let j = 0; j < k; j++) {
+        const t = j / k, t2 = t * t, t3 = t2 * t;
+        out.push([
+          0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t +
+            (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+            (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+          0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t +
+            (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+            (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
+        ]);
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
 
-  const TOTAL = LINES.reduce((s, l) => s + l.length, 0);
+  // 圆环点：用来挖圆洞（眼睛、花心）
+  const ring = (cx, cy, rx, ry = rx, n = 16) =>
+    Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2;
+      return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry];
+    });
+
+  // 半个圆：贴着折痕剪，展开就合成一个整圆——老剪纸都这么剪鼻子、花心
+  const halfRing = (cx, cy, rx, ry = rx, n = 18) =>
+    Array.from({ length: n + 1 }, (_, i) => {
+      const a = -Math.PI / 2 + (i / n) * Math.PI;
+      return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry];
+    });
+
+  const TEMPLATES = {
+    /* ---------- 小猫：对折，右半圆 ---------- */
+    cat: {
+      fold: 2, span: 180, center: 0,
+      tip: "小猫是对折剪的。外轮廓走一遍，眼睛和耳朵还要各自绕一圈——孔是剪出来的，不剪就是一张实心的纸。",
+      lines: [
+        {
+          // 外轮廓：下巴 → 腮 → 耳根 → 耳尖 → 耳内 → 头顶
+          outer: true,
+          pts: [
+            [0.00, -0.42],
+            [0.13, -0.40],
+            [0.28, -0.30],
+            [0.44, -0.12],
+            [0.55, 0.06],
+            [0.55, 0.22],
+            [0.49, 0.38],
+            [0.44, 0.60],
+            [0.38, 0.73],
+            [0.31, 0.72],
+            [0.23, 0.68],
+            [0.00, 0.65],
+          ],
+        },
+        {
+          // 眼睛：绕着剪一周，中间那块自己掉下来（右半一只，展开成一对）
+          closed: true,
+          name: "眼睛",
+          holeR: 0.076,
+          pts: ring(0.262, 0.232, 0.098, 0.076, 36),
+        },
+        {
+          // 鼻子：贴着折痕剪半个圆，展开就是一个整圆孔
+          closed: true,
+          name: "鼻子",
+          holeR: 0.086,
+          pts: halfRing(0, -0.030, 0.086, 0.086, 30),
+        },
+      ],
+    },
+
+    /* ---------- 蝴蝶：对折 ---------- */
+    butterfly: {
+      fold: 2, span: 180, center: 0,
+      tip: "蝴蝶也是对折。外轮廓走一遍，两个翅膀上各有一圈要自己剪出洞来。",
+      lines: [
+        {
+          outer: true,
+          pts: [
+            [0.00, -0.60],
+            [0.12, -0.50],
+            [0.26, -0.36],
+            [0.50, -0.36],
+            [0.56, -0.18],
+            [0.42, -0.02],
+            [0.16, 0.04],
+            [0.07, 0.12],
+            [0.22, 0.22],
+            [0.50, 0.34],
+            [0.62, 0.50],
+            [0.46, 0.62],
+            [0.22, 0.68],
+            [0.10, 0.72],
+            [0.00, 0.66],
+          ],
+        },
+        {
+          // 上翅的洞
+          closed: true,
+          name: "上翅",
+          holeR: 0.072,
+          pts: ring(0.335, 0.400, 0.100, 0.072, 36),
+        },
+        {
+          // 下翅的洞
+          closed: true,
+          name: "下翅",
+          holeR: 0.068,
+          pts: ring(0.315, -0.185, 0.092, 0.068, 36),
+        },
+      ],
+    },
+
+    /* ---------- 团花：六折（原版） ---------- */
+    flower: {
+      fold: 6, span: 60, center: -90,
+      tip: "六折的纸只露出六十度，剪三刀，展开是一朵团花。",
+      lines: [
+        {
+          name: "内圈",
+          at: (t) => ({ a: -26 + 52 * t, r: 0.30 + 0.055 * Math.sin(t * Math.PI * 4) }),
+          steps: 90,
+        },
+        {
+          name: "中圈",
+          at: (t) => ({ a: -29 + 58 * t, r: 0.60 + 0.085 * Math.abs(Math.sin(t * Math.PI * 3)) }),
+          steps: 120,
+        },
+        {
+          name: "外圈",
+          at: (t) => ({
+            a: -30 + 60 * t,
+            r: 0.86 + 0.05 * (Math.sign(Math.sin(t * Math.PI * 7)) || 1),
+          }),
+          steps: 140,
+        },
+      ],
+    },
+
+    /* ---------- 雪花：六折，放射 ---------- */
+    snow: {
+      fold: 6, span: 60, center: -90,
+      tip: "雪花靠六折自己长出六个角，剪一根枝就够。",
+      lines: [
+        {
+          // 主枝：从心里一直伸到边上
+          name: "主枝",
+          at: (t) => ({ a: 0, r: 0.10 + 0.82 * t }),
+          steps: 70,
+        },
+        {
+          // 枝上斜出的右叉
+          name: "右叉",
+          at: (t) => ({ a: 17 * t, r: 0.50 + 0.20 * t }),
+          steps: 30,
+        },
+        {
+          // 左叉（相邻那一片会转过来接上，合起来是个 V）
+          name: "左叉",
+          at: (t) => ({ a: -17 * t, r: 0.50 + 0.20 * t }),
+          steps: 30,
+        },
+      ],
+    },
+
+    /* ---------- 自由剪：不引导 ---------- */
+    free: {
+      fold: 6, span: 60, center: -90,
+      tip: "这张纸上没有线。想剪什么剪什么，剪够了自己点展开。",
+      lines: [],
+    },
+  };
+
+  /* ================= 剪线实例化 ================= */
+  let TPL = TEMPLATES.cat;
+  let LINES = [];
+  let TOTAL = 0;
+
+  function buildLines(tpl) {
+    return tpl.lines.map((L, idx) => {
+      let pts;
+      // 写法一：直接给轮廓点（单位是半径的倍数，y 向上），适合有人脸形状的图案
+      if (L.pts) {
+        // 闭圈（洞）不插值：ring 给的点本来就沿圆周均匀铺开，
+        // 插值成几百个点只会让"剪到没有"这件事变得毫无手感
+        pts = L.closed
+          ? L.pts.map(([x, y]) => ({ x: CX + x * R, y: CY - y * R, done: false }))
+          : smooth(L.pts, L.k || 14).map(([x, y]) => ({
+              x: CX + x * R,
+              y: CY - y * R,
+              done: false,
+            }));
+      } else {
+        // 写法二：极坐标 a/r，适合团花这类绕着中心重复的图案
+        pts = [];
+        for (let i = 0; i <= L.steps; i++) {
+          const t = i / L.steps;
+          const { a, r } = L.at(t);
+          // canvas 的 y 轴朝下，这里取负号，让"正角度 = 往上"，写图案时不用倒着想
+          const ang = rad(tpl.center - a);
+          pts.push({ x: CX + Math.cos(ang) * r * R, y: CY + Math.sin(ang) * r * R, done: false });
+        }
+      }
+      // 元信息挂在数组上：是不是闭圈、是不是外轮廓、自身多大、叫什么
+      pts.closed = !!L.closed;
+      pts.outer = !!L.outer;
+      pts.name = L.name || (L.outer ? "外轮廓" : "第 " + (idx + 1) + " 刀");
+      // 洞的窄半轴：容差按它的比例算，才不会被"站在圆心点一下"糊弄过去
+      if (L.closed) pts.holeR = (L.holeR || 0.07) * R;
+      return pts;
+    });
+  }
+
   const doneCount = () => LINES.reduce((s, l) => s + l.filter((p) => p.done).length, 0);
+  const lineRate = (l) => (l.length ? l.filter((p) => p.done).length / l.length : 1);
 
   /* ================= 画纸 ================= */
   function paintPaper() {
     oc.clearRect(0, 0, W, H);
 
+    const a0 = rad(TPL.center - TPL.span / 2);
+    const a1 = rad(TPL.center + TPL.span / 2);
+
     oc.save();
     oc.beginPath();
     oc.moveTo(CX, CY);
-    oc.arc(CX, CY, R, rad(A0), rad(A1));
+    oc.arc(CX, CY, R, a0, a1);
     oc.closePath();
     oc.clip();
 
@@ -147,6 +479,20 @@
   let lastPt = null;
   const scraps = [];
 
+  // 玩家真实剪过的每一刀（按下到抬起），展开时要把这些圈挖成洞
+  const strokes = [];
+  let curStroke = null;
+
+  // 画布是等比缩放的：屏幕上 390px 宽时，一个内部单位只占 0.39px。
+  // 判定半径必须按屏幕像素换算，否则手机上手指根本落不进那条线。
+  let SC = 1;
+  function updScale() {
+    const w = cv.getBoundingClientRect().width || W;
+    SC = W / w;
+  }
+  window.addEventListener("resize", updScale);
+  updScale();
+
   function bite(x, y, r) {
     oc.globalCompositeOperation = "destination-out";
     oc.beginPath();
@@ -157,29 +503,47 @@
   }
 
   function cutAt(x, y) {
+    const br = 4.6 * SC;          // 缝宽：屏幕上恒定约 4.6px
     // 沿移动轨迹连续下刀，避免快速拖动断开
     if (lastPt) {
       const d = Math.hypot(x - lastPt.x, y - lastPt.y);
-      const steps = Math.ceil(d / 4);
+      const steps = Math.ceil(d / (4 * SC));
       for (let i = 1; i <= steps; i++) {
         const px = lastPt.x + ((x - lastPt.x) * i) / steps;
         const py = lastPt.y + ((y - lastPt.y) * i) / steps;
-        bite(px, py, 5.2);
+        bite(px, py, br);
       }
     } else {
-      bite(x, y, 5.2);
+      bite(x, y, br);
     }
     lastPt = { x, y };
 
     // 标记被剪到的采样点
+    // 内耳那道弯离外轮廓只有几个像素，必须先算"离外轮廓多近"：
+    // 手上贴着外轮廓走，不许把旁边那条线的点也一起划掉
+    let dOut = Infinity;
+    for (const line of LINES) {
+      if (!line.outer) continue;
+      for (const p of line) {
+        const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+        if (d < dOut) dOut = d;
+      }
+    }
+
     let hit = false;
     for (const line of LINES) {
+      // 洞的容差跟着它自己的大小走：半径才十七八像素的小孔，
+      // 若还给十二像素的容差，站在圆心点一下就判"剪完了"
+      const hr = line.closed ? line.holeR * 0.62 : 19 * SC;
+      const hr2 = hr * hr;
       for (const p of line) {
         if (p.done) continue;
-        if (Math.hypot(p.x - x, p.y - y) < 15) {
-          p.done = true;
-          hit = true;
-        }
+        const d2 = (p.x - x) ** 2 + (p.y - y) ** 2;
+        if (d2 >= hr2) continue;
+        // 除外轮廓外，只有离得比外轮廓更近，才算真剪在这一条上
+        if (!line.outer && d2 > dOut) continue;
+        p.done = true;
+        hit = true;
       }
     }
 
@@ -203,16 +567,150 @@
   let unfolding = false;
   let solved = false;
 
+  function ready() {
+    // 自由剪没有线，随时可以展开；
+    // 有图案的必须每一条都剪到九成——外轮廓走完了、洞没剪，不算完
+    if (!TOTAL || !LINES.length) return true;
+    return LINES.every((l) => lineRate(l) >= 0.88);
+  }
+
+  /* 对折的图案：剪完把轮廓外的纸抖掉，展开才是"剪出来的形状" */
+  function trimToSilhouette() {
+    const line = LINES[0];
+    if (!line || line.length < 2) return;
+
+    oc.save();
+    oc.globalCompositeOperation = "destination-in";
+    oc.beginPath();
+    line.forEach((p, i) => (i ? oc.lineTo(p.x, p.y) : oc.moveTo(p.x, p.y)));
+    // 沿折痕镜像回去，闭合成完整的一片
+    for (let i = line.length - 1; i >= 0; i--) {
+      oc.lineTo(2 * CX - line[i].x, line[i].y);
+    }
+    oc.closePath();
+    oc.fillStyle = "#000";
+    oc.fill();
+
+    // 洞只能自己剪出来：这条圈没剪完，纸上就是实心的，绝不替玩家补
+    oc.globalCompositeOperation = "destination-out";
+    LINES.forEach((l) => {
+      if (!l.closed) return;
+      if (lineRate(l) < 0.88) return;     // 没绕够一圈，不算挖通
+      // 贴着折痕剪的半圆（鼻子这类）：手一抖就会越过折痕，
+      // 两半合不上，中间留一道红线。这里把点钉在折痕上
+      const onFold = l.every((p) => p.x > CX - 3);
+      const st = bestStroke(l);           // 优先用他自己剪出来的那圈
+      let shape = st ? soften(st.pts, !onFold) : l;
+      if (onFold) shape = shape.map((p) => ({ x: Math.max(p.x, CX), y: p.y }));
+      oc.beginPath();
+      shape.forEach((p, i) => (i ? oc.lineTo(p.x, p.y) : oc.moveTo(p.x, p.y)));
+      oc.closePath();
+      oc.fillStyle = "#000";
+      oc.fill();
+      // 顺手描一遍边：两半各自贴到 CX 时正好在 x=CX 那一列留着一像素纸，
+      // 镜像过去就是一道红线。描边向外吃掉半像素，缝就没了
+      oc.strokeStyle = "#000";
+      oc.lineWidth = 3 * SC;
+      oc.lineJoin = "round";
+      oc.stroke();
+
+      // 挖掉的那块圆纸片，得掉下来给人看见——不然"洞"来得太轻巧
+      let hx = 0, hy = 0, hr = 0;
+      shape.forEach((p) => { hx += p.x; hy += p.y; });
+      hx /= shape.length;
+      hy /= shape.length;
+      shape.forEach((p) => { hr = Math.max(hr, Math.hypot(p.x - hx, p.y - hy)); });
+      [hx, 2 * CX - hx].forEach((px) => {
+        scraps.push({
+          x: px, y: hy,
+          vx: (px - CX) * 0.35 + (Math.random() - 0.5) * 40,
+          vy: -30 - Math.random() * 40,
+          r: hr * 0.9,
+          life: 1,
+          w: hr * 1.8,
+          rot: Math.random() * 6,
+        });
+      });
+    });
+    oc.restore();
+
+    // 抖下来的碎纸
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const rr = R * (0.55 + Math.random() * 0.5);
+      scraps.push({
+        x: CX + Math.cos(a) * rr,
+        y: CY + Math.sin(a) * rr,
+        vx: (Math.random() - 0.5) * 150,
+        vy: -Math.random() * 90 - 20,
+        life: 1,
+        w: 4 + Math.random() * 7,
+        rot: Math.random() * 6,
+      });
+    }
+  }
+
+  /* 每一刀到某条引导线的平均距离，用来认出"这一刀剪的就是这个洞" */
+  function fitOf(st, line) {
+    let sum = 0;
+    for (const p of st.pts) {
+      let m = Infinity;
+      for (const q of line) m = Math.min(m, Math.hypot(p.x - q.x, p.y - q.y));
+      sum += m;
+    }
+    return sum / st.pts.length;
+  }
+
+  /* 手剪的圈是折线，边上一圈棱角。抹一遍滑动平均：
+     去掉的是手抖的高频，留下的是"我确实剪歪了"这件事实 */
+  function soften(pts, wrap) {
+    const n = pts.length;
+    if (n < 5) return pts;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      let sx = 0, sy = 0, c = 0;
+      for (let k = -3; k <= 3; k++) {
+        const j = i + k;
+        if (!wrap && (j < 0 || j >= n)) continue;
+        const q = pts[(j + n) % n];
+        sx += q.x; sy += q.y; c++;
+      }
+      out.push({ x: sx / c, y: sy / c });
+    }
+    return out;
+  }
+
+  function bestStroke(line) {
+    let best = null;
+    let bestFit = Infinity;
+    for (const st of strokes) {
+      if (st.pts.length < 8) continue;
+      const a = st.pts[0];
+      const b = st.pts[st.pts.length - 1];
+      // 得是个绕回来的圈，不是随手一划
+      if (Math.hypot(a.x - b.x, a.y - b.y) > Math.max(40 * SC, st.len * 0.42)) continue;
+      const f = fitOf(st, line);
+      if (f < 46 * SC && f < bestFit) {
+        bestFit = f;
+        best = st;
+      }
+    }
+    return best;
+  }
+
   function startUnfold() {
-    if (unfolding || solved) return;
+    if (unfolding || solved || !ready()) return;
+    if (TPL.fold === 2 && LINES.length) trimToSilhouette();
     unfolding = true;
+    btn.disabled = true;
+    btn.textContent = "展开中";
     hint.textContent = "展开——";
     ShiYi.AudioKit.gong(1.4, 0.2);
+    ShiYi.AudioKit.noise(0.18, 0.1);
   }
 
   /* ================= 绘制 ================= */
   function drawBackdrop() {
-    // 窗纸
     const g = ctx.createRadialGradient(CX, CY - 30, 40, CX, CY, 620);
     g.addColorStop(0, "#f3e8cf");
     g.addColorStop(0.55, "#e6d5b4");
@@ -249,20 +747,29 @@
       ctx.translate(s.x, s.y);
       ctx.rotate(s.rot);
       ctx.fillStyle = "#b83a24";
-      ctx.fillRect(-s.w / 2, -s.w / 4, s.w, s.w / 2);
+      if (s.r) {
+        // 挖下来的圆纸片
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s.r, s.r * 0.92, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-s.w / 2, -s.w / 4, s.w, s.w / 2);
+      }
       ctx.restore();
     }
   }
 
   function drawGuides() {
-    if (unfolding || solved) return;
+    if (unfolding || solved || !LINES.length) return;   // 自由剪：一条引导都没有
 
     // 折边
+    const a0 = TPL.center - TPL.span / 2;
+    const a1 = TPL.center + TPL.span / 2;
     ctx.save();
     ctx.setLineDash([3, 6]);
     ctx.strokeStyle = "rgba(80,20,8,.35)";
     ctx.lineWidth = 1.4;
-    [A0, A1].forEach((a) => {
+    [a0, a1].forEach((a) => {
       ctx.beginPath();
       ctx.moveTo(CX, CY);
       ctx.lineTo(CX + Math.cos(rad(a)) * R, CY + Math.sin(rad(a)) * R);
@@ -270,20 +777,58 @@
     });
     ctx.restore();
 
-    // 三条剪线
-    LINES.forEach((line, li) => {
+    // 每条剪线：剪过的部分暗下去，没剪的亮着
+    LINES.forEach((line) => {
+      // 洞：圈里先垫一层暗色，一眼看出"这一块是要挖掉的"，而不是又一条边
+      if (line.closed) {
+        ctx.save();
+        ctx.beginPath();
+        line.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.fillStyle = "rgba(46,10,4,.30)";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 已剪：暗
       ctx.save();
       ctx.lineWidth = 2;
-      ctx.setLineDash([6, 7]);
-      ctx.strokeStyle = "rgba(255,246,228,.72)";
+      ctx.strokeStyle = "rgba(70,18,8,.30)";
       ctx.beginPath();
-      line.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      let started = false;
+      line.forEach((p) => {
+        if (p.done) {
+          started ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
+          started = true;
+        } else {
+          started = false;
+        }
+      });
       ctx.stroke();
+      ctx.restore();
 
-      // 剪刀起点提示
+      // 未剪：亮线。洞的圈用实线，比虚线更打眼
+      ctx.save();
+      ctx.lineWidth = line.closed ? 2.4 : 2;
+      if (!line.closed) ctx.setLineDash([6, 7]);
+      ctx.strokeStyle = line.closed ? "rgba(255,250,235,.92)" : "rgba(255,246,228,.72)";
+      ctx.beginPath();
+      let run = false;
+      line.forEach((p) => {
+        if (!p.done) {
+          run ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
+          run = true;
+        } else {
+          run = false;
+        }
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // 下一个该下刀的位置
       const head = line.find((p) => !p.done);
       if (head) {
-        ctx.setLineDash([]);
+        ctx.save();
         ctx.beginPath();
         ctx.arc(head.x, head.y, 9, 0, Math.PI * 2);
         ctx.strokeStyle = "rgba(255,255,255,.95)";
@@ -293,31 +838,42 @@
         ctx.arc(head.x, head.y, 3, 0, Math.PI * 2);
         ctx.fillStyle = "#fff";
         ctx.fill();
+        ctx.restore();
       }
-      ctx.restore();
     });
   }
 
   function drawPaper() {
-    // 一片 → 六片，逐片旋转淡入
-    const n = unfolding || solved ? 6 : 1;
+    const n = unfolding || solved ? TPL.fold : 1;
     for (let i = 0; i < n; i++) {
-      let p = 1;
-      if (unfolding || solved) {
-        p = Math.max(0, Math.min(1, unfold * 6 - i));
-      }
+      // 第 0 片就是手里那张纸，全程可见；其余各片依次长出来
+      const p =
+        i === 0
+          ? 1
+          : Math.max(0, Math.min(1, (unfold - i / n) * n * 1.6));
       if (p <= 0) continue;
 
       ctx.save();
       ctx.globalAlpha = p;
       ctx.translate(CX, CY);
-      ctx.rotate(rad(i * SPAN - (1 - p) * 42));
+
+      if (TPL.fold === 2) {
+        // 对折：第二片是镜像，等于把左半边翻过来盖在右半边
+        if (i === 1) {
+          ctx.scale(-1, 1);
+          ctx.rotate(rad((1 - p) * 16));
+        }
+      } else if (i > 0) {
+        // 六折：各片从折缝里转出来
+        ctx.rotate(rad(i * TPL.span - (1 - p) * 42));
+      }
+
       ctx.translate(-CX, -CY);
 
-      // 纸的投影
-      ctx.shadowColor = "rgba(70,26,10,.28)";
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 3;
+      // 纸的投影：轻一点，别在折痕上压出一道黑线
+      ctx.shadowColor = "rgba(70,26,10,.22)";
+      ctx.shadowBlur = 9;
+      ctx.shadowOffsetY = 2;
       ctx.drawImage(off, 0, 0, W, H);
 
       ctx.restore();
@@ -337,7 +893,8 @@
       if (unfold > 0.32 && unfold - dt * 0.85 <= 0.32) ShiYi.AudioKit.pluck(523.3, 0.7, 0.16);
       if (unfold >= 1 && !solved) {
         solved = true;
-        hint.textContent = "六折展开，一朵团花";
+        btn.textContent = "已展开";
+        hint.textContent = TPL.fold === 2 ? "对折展开，左右合上，成了" : "六折展开，转了一圈还是它";
         ShiYi.completeGame("papercut", { delay: 700 });
       }
     }
@@ -349,7 +906,7 @@
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.rot += dt * 5;
-      s.life -= dt * 0.9;
+      s.life -= dt * (s.r ? 0.42 : 0.9);
       if (s.life <= 0) scraps.splice(i, 1);
     }
 
@@ -358,25 +915,40 @@
     drawScraps();
     drawGuides();
 
-    // 进度
+    // 进度与按钮
     if (!solved) {
-      const d = doneCount();
-      const p = d / TOTAL;
-      if (!unfolding && p >= 0.86 && d > 0) startUnfold();
+      if (TOTAL) {
+        const pc = Math.round((doneCount() / TOTAL) * 100);
+        if (pc !== meterLast) {
+          meterLast = pc;
+          meterBar.style.width = pc + "%";
+          meterTxt.textContent = "已剪 " + pc + "%";
+        }
+      } else if (meterLast !== -1) {
+        meterLast = -1;
+        meterBar.style.width = "0%";
+        meterTxt.textContent = "随便剪";
+      }
 
-      // 右上角进度条
-      const bw = 132, bx = W - bw - 28, by = 28;
-      ctx.save();
-      ctx.fillStyle = "rgba(60,26,10,.16)";
-      ctx.fillRect(bx, by, bw, 6);
-      ctx.fillStyle = "#c8422f";
-      ctx.fillRect(bx, by, bw * Math.min(p / 0.86, 1), 6);
+      if (!unfolding) {
+        const ok = ready();
+        if (ok && btn.disabled) {
+          btn.disabled = false;
+          btn.textContent = TOTAL ? "剪完了，展开" : "剪够了，展开";
+          hint.textContent = TOTAL ? "每一处都剪到了，点下面的按钮" : "想停就停，点下面的按钮";
+          ShiYi.AudioKit.pluck(659.3, 0.9, 0.14);
+        } else if (!ok && !btn.disabled) {
+          btn.disabled = true;
+          btn.textContent = "展开";
+        }
 
-      ctx.fillStyle = "rgba(60,26,10,.62)";
-      ctx.font = "13px " + getComputedStyle(document.body).fontFamily;
-      ctx.textAlign = "right";
-      ctx.fillText("已剪 " + Math.round(Math.min(p / 0.86, 1) * 100) + "%", bx + bw, by + 26);
-      ctx.restore();
+        // 没剪完时，直接点名还差哪几处，别让人对着一条亮线猜
+        if (!ok) {
+          const left = LINES.filter((l) => lineRate(l) < 0.88).map((l) => l.name);
+          const t = "还差：" + left.join(" · ");
+          if (hint.textContent !== t) hint.textContent = t;
+        }
+      }
     }
 
     requestAnimationFrame(frame);
@@ -397,25 +969,93 @@
     lastPt = null;
     cv.setPointerCapture(e.pointerId);
     const p = toLocal(e);
+    curStroke = { pts: [p], len: 0 };
     cutAt(p.x, p.y);
   });
 
   cv.addEventListener("pointermove", (e) => {
     if (!cutting) return;
     const p = toLocal(e);
+    if (curStroke) {
+      const b = curStroke.pts[curStroke.pts.length - 1];
+      const d = Math.hypot(p.x - b.x, p.y - b.y);
+      if (d > 1) {
+        curStroke.pts.push(p);
+        curStroke.len += d;
+      }
+    }
     cutAt(p.x, p.y);
   });
 
   function stop() {
     cutting = false;
     lastPt = null;
+    if (curStroke && curStroke.pts.length > 6) strokes.push(curStroke);
+    curStroke = null;
   }
   cv.addEventListener("pointerup", stop);
   cv.addEventListener("pointercancel", stop);
   cv.addEventListener("pointerleave", stop);
 
+  btn.addEventListener("click", startUnfold);
+
+  /* ================= 换样子 ================= */
+  const pick = document.getElementById("pick");
+  let curKey = "cat";
+
+  function setTemplate(key) {
+    TPL = TEMPLATES[key];
+    curKey = key;
+    LINES = buildLines(TPL);
+    TOTAL = LINES.reduce((s, l) => s + l.length, 0);
+
+    unfold = 0;
+    unfolding = false;
+    solved = false;
+    scraps.length = 0;
+    strokes.length = 0;
+    curStroke = null;
+    cutting = false;
+    lastPt = null;
+
+    paintPaper();
+
+    meterLast = -2;                       // 强制下一帧刷新
+    meterBar.style.width = "0%";
+    meterTxt.textContent = TOTAL ? "已剪 0%" : "随便剪";
+
+    btn.disabled = !ready();
+    btn.textContent = TOTAL ? "展开" : "剪够了，展开";
+    sub.textContent = TPL.tip;
+    hint.textContent = TOTAL ? "按住，沿虚线剪；剪成圈的，要绕回起点" : "没有线，随便剪";
+
+    [...pick.children].forEach((b) => b.classList.toggle("on", b.dataset.t === key));
+  }
+
+  pick.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.t === curKey) return;
+    setTemplate(b.dataset.t);
+  });
+
   /* ================= 启动 ================= */
-  paintPaper();
+  if (location.search.includes("debug")) {
+    window.__P__ = {
+      get lines() { return LINES; },
+      get total() { return TOTAL; },
+      get ready() { return ready(); },
+      get tpl() { return TPL; },
+      get key() { return curKey; },
+      get unfold() { return unfold; },
+      get unfolding() { return unfolding; },
+      get solved() { return solved; },
+      get strokes() { return strokes.length; },
+      cutAt,
+      setTemplate,
+    };
+  }
+
+  setTemplate("cat");
   requestAnimationFrame(frame);
 })();
 </script>
