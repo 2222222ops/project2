@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b09">
+<title>榫卯 · 不用一根钉 | 拾遗</title>
+<style>
+/* ============================================
+   拾遗 · 共用样式
+   ============================================ */
+
+:root {
+  --ink: #100b09;
+  --ink-2: #1a120e;
+  --ink-3: #241a14;
+  --paper: #f2e9d8;
+  --paper-dim: #cdbfa8;
+  --cinnabar: #c8422f;
+  --cinnabar-lt: #e2684f;
+  --gold: #c9a227;
+  --gold-lt: #e8c86a;
+  --jade: #4a7c59;
+  --indigo: #1e3c5e;
+
+  --serif: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC",
+    "Source Han Serif SC", "Noto Sans CJK SC", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: #0b0807;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 80% at 50% -10%, #35211a 0%, transparent 55%),
+    radial-gradient(80% 60% at 90% 100%, #2a1a24 0%, transparent 60%),
+    linear-gradient(170deg, var(--ink) 0%, #15100c 50%, #0b0807 100%);
+  background-attachment: fixed;
+  color: var(--paper);
+  font-family: var(--sans);
+  overflow-x: hidden;
+}
+
+/* 纸纹 / 颗粒 */
+.grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px clamp(16px, 5vw, 56px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(180deg, rgba(16, 11, 9, 0.92), rgba(16, 11, 9, 0.55));
+  border-bottom: 1px solid rgba(201, 162, 39, 0.16);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 0.18em;
+  color: var(--paper);
+}
+
+.brand::before {
+  content: "";
+  width: 3px;
+  height: 20px;
+  background: linear-gradient(180deg, var(--cinnabar), var(--gold));
+  border-radius: 2px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 12px;
+  border: 1px solid rgba(242, 233, 216, 0.18);
+  border-radius: 999px;
+  background: rgba(242, 233, 216, 0.04);
+  color: var(--paper-dim);
+  font-family: var(--sans);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  text-decoration: none;
+  transition: 0.25s ease;
+}
+
+.back:hover {
+  color: var(--paper);
+  border-color: rgba(232, 200, 106, 0.5);
+  background: rgba(232, 200, 106, 0.08);
+  transform: translateX(-2px);
+}
+
+.progress {
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--paper-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress b { color: var(--gold-lt); font-weight: 600; }
+
+/* ---------- 按钮 ---------- */
+.btn {
+  appearance: none;
+  border: 1px solid rgba(201, 162, 39, 0.45);
+  background: linear-gradient(180deg, rgba(201, 162, 39, 0.16), rgba(201, 162, 39, 0.06));
+  color: var(--gold-lt);
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0.16em;
+  padding: 12px 30px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: 0.28s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(201, 162, 39, 0.3), rgba(201, 162, 39, 0.12));
+  border-color: var(--gold);
+  box-shadow: 0 0 24px rgba(201, 162, 39, 0.22);
+  color: #fff3d0;
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn.solid {
+  background: linear-gradient(180deg, var(--cinnabar), #a5321f);
+  border-color: rgba(232, 200, 106, 0.35);
+  color: #fff;
+}
+
+.btn.solid:hover:not(:disabled) {
+  box-shadow: 0 0 28px rgba(200, 66, 47, 0.5);
+  color: #fff;
+}
+
+/* ---------- 通用版式 ---------- */
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 5vw, 56px);
+}
+
+/* ---------- 首页 ---------- */
+.hero {
+  padding: clamp(40px, 8vh, 96px) 0 clamp(28px, 5vh, 52px);
+  text-align: center;
+}
+
+.kicker {
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 22px;
+  opacity: 0.85;
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(32px, 6.4vw, 62px);
+  line-height: 1.24;
+  letter-spacing: 0.06em;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--cinnabar-lt);
+  position: relative;
+  background: linear-gradient(180deg, #f08a6c 0%, #e2684f 42%, #b8402c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.lede {
+  margin-top: 22px;
+  font-size: clamp(13.5px, 1.6vw, 15.5px);
+  line-height: 2;
+  color: var(--paper-dim);
+  letter-spacing: 0.05em;
+}
+
+.lede-sub {
+  margin-top: 6px;
+  font-size: clamp(12px, 1.4vw, 13.5px);
+  line-height: 1.9;
+  color: rgba(242, 233, 216, 0.42);
+  letter-spacing: 0.04em;
+}
+
+/* 网格 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(268px, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  padding-bottom: 80px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 244px;
+  padding: 22px 22px 20px;
+  border: 1px solid rgba(242, 233, 216, 0.1);
+  border-radius: 3px;
+  background:
+    linear-gradient(165deg, rgba(242, 233, 216, 0.055), rgba(242, 233, 216, 0.012));
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  inset: -40% -40% auto auto;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--glow, rgba(200, 66, 47, 0.34)), transparent 68%);
+  filter: blur(26px);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  z-index: -1;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(232, 200, 106, 0.42);
+  box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(232, 200, 106, 0.1);
+}
+
+.card:hover::after { opacity: 1; }
+
+.card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.card-no {
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: var(--cinnabar-lt);
+}
+
+.card-cat {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgba(242, 233, 216, 0.4);
+  border: 1px solid rgba(242, 233, 216, 0.14);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.card h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 27px;
+  letter-spacing: 0.14em;
+  margin-bottom: 12px;
+}
+
+.card p {
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: var(--paper-dim);
+  flex: 1;
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(242, 233, 216, 0.08);
+}
+
+.tag {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  padding: 4px 9px;
+  border-radius: 2px;
+  background: rgba(242, 233, 216, 0.06);
+  color: rgba(242, 233, 216, 0.62);
+}
+
+.tag.hot { background: rgba(200, 66, 47, 0.16); color: #f0a08c; }
+
+.card.done .card-no::after {
+  content: " 已完成";
+  color: var(--jade);
+  letter-spacing: 0.1em;
+}
+
+/* ---------- 游戏页通用 ---------- */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(18px, 4vh, 40px) 0 60px;
+  gap: 18px;
+}
+
+.stage-head {
+  width: 100%;
+  max-width: 1000px;
+  padding: 0 clamp(16px, 4vw, 40px);
+  text-align: center;
+}
+
+.stage-head h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(24px, 4.4vw, 38px);
+  letter-spacing: 0.16em;
+  margin-bottom: 10px;
+}
+
+.stage-head .sub {
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--paper-dim);
+  letter-spacing: 0.05em;
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.canvas-box {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  padding: 0 clamp(16px, 4vw, 40px);
+}
+
+.canvas-box canvas {
+  display: block;
+  width: 100%;
+  border-radius: 3px;
+  touch-action: none;
+}
+
+.hint {
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  color: rgba(242, 233, 216, 0.42);
+  text-align: center;
+}
+
+/* 知识点浮层 */
+.fact {
+  max-width: 700px;
+  margin: 6px auto 0;
+  padding: 16px 20px;
+  border-left: 2px solid var(--cinnabar);
+  background: rgba(200, 66, 47, 0.06);
+  font-size: 12.5px;
+  line-height: 1.95;
+  color: var(--paper-dim);
+  letter-spacing: 0.03em;
+}
+
+.fact b { color: var(--gold-lt); font-weight: 600; }
+
+/* 完成提示 */
+.done-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 120%);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 22px;
+  border: 1px solid rgba(201, 162, 39, 0.42);
+  border-radius: 3px;
+  background: rgba(26, 18, 14, 0.96);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 50px -18px #000;
+  transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.2, 1);
+  max-width: calc(100vw - 32px);
+}
+
+.done-toast.show { transform: translate(-50%, 0); }
+
+.done-toast .mark {
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--jade);
+}
+
+.done-toast .txt { font-size: 12.5px; line-height: 1.7; color: var(--paper); }
+.done-toast .txt small { display: block; color: var(--paper-dim); font-size: 11px; margin-top: 2px; }
+
+.done-toast a {
+  color: var(--gold-lt);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(232, 200, 106, 0.35);
+  padding-bottom: 2px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .hero { padding-top: 44px; }
+  .card { min-height: 0; }
+  .card h3 { font-size: 23px; }
+
+  /* 完成提示：窄屏别让文字被挤成竖排 */
+  .done-toast {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    transform: translateY(120%);
+    max-width: none;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 12px 14px;
+    align-items: flex-start;
+  }
+  .done-toast.show { transform: translateY(0); }
+  .done-toast .mark { font-size: 18px; line-height: 1.3; }
+  .done-toast .txt { flex: 1 1 auto; min-width: 0; font-size: 12px; }
+  .done-toast .txt small { font-size: 10.5px; }
+  .done-toast a { flex: 0 0 100%; text-align: right; font-size: 11px; }
+}
+
+</style>
+<style>
+  .canvas-box canvas { cursor: grab; }
+  .canvas-box canvas.grabbing { cursor: grabbing; }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<header class="topbar">
+  <a class="back" href="index.html">← 回封面</a>
+  <div class="progress">其六 · 榫卯</div>
+</header>
+
+<main class="stage">
+  <div class="stage-head">
+    <h2>不用一根钉</h2>
+    <p class="sub">
+      上面这块木头挖了两个槽，下面两块是榫头。拖上去，形状对了自己会咬住。
+    </p>
+  </div>
+
+  <div class="canvas-box">
+    <canvas id="cv"></canvas>
+  </div>
+
+  <p class="hint" id="hint">拖动下面的两块木头</p>
+
+  <div class="fact">
+    <b>榫卯</b>是中国木结构建筑与家具的核心工艺，2009 年"中国传统木结构营造技艺"列入
+    联合国教科文组织人类非遗名录。凸出的叫<b>榫</b>，凹进的叫<b>卯</b>，一凸一凹咬合，
+    不用一根钉子。燕尾榫越拉越紧，靠的就是那个"内宽外窄"的斜面。
+  </div>
+</main>
+
+<script>
+/* ============================================
+   拾遗 · 共用逻辑
+   八种非遗 · 八种玩法
+   ============================================ */
+
+const STORE_KEY = "shiyi.progress.v1";
+
+/** 八种非遗的数据定义 */
+const ITEMS = [
+  {
+    id: "puppet",
+    no: "其一",
+    name: "皮影戏",
+    cat: "传统戏剧",
+    file: "01-皮影戏.html",
+    glow: "rgba(214, 138, 46, .38)",
+    desc: "整折《武松打虎》拍成了一条片子，连着演：先在冈下喝三碗酒，再上冈，虎才出来。中间两处要按键，按对了戏顺着走，按慢了这一扑从头再来。",
+    tags: ["一镜到底", "互动影戏", "配乐"],
+    learned: "你替武松躲过了虎的那两扑",
+  },
+  {
+    id: "papercut",
+    no: "其二",
+    name: "剪纸",
+    cat: "传统美术",
+    file: "02-剪纸.html",
+    glow: "rgba(200, 66, 47, .42)",
+    desc: "五个样子随你挑。外轮廓要自己走，眼睛、鼻子这些孔也要自己绕着剪一圈——剪透了才掉下来。",
+    tags: ["五种图案", "自己挖孔", "对称展开"],
+    learned: "折一次，就多一倍的花",
+  },
+  {
+    id: "tiedye",
+    no: "其三",
+    name: "扎染",
+    cat: "传统技艺",
+    file: "03-扎染.html",
+    glow: "rgba(30, 80, 120, .55)",
+    desc: "白布上自己缝：可以照五种老花稿扎，也可以随手画圈、画线。缝完一抽，布缩成疙瘩。十口染缸，蓝、红、黄、紫、黑，可以整幅泡，也可以半幅蘸——蓝上叠黄转绿，蓝上叠红转紫。出缸是黄绿的，氧化才转色。拆线那一下，花才露出来。",
+    tags: ["自由扎 / 照花稿", "十缸套色", "出缸氧化", "拆线见花"],
+    learned: "留白不是没染上，是你扎住了",
+  },
+  {
+    id: "movable",
+    no: "其四",
+    name: "活字印刷",
+    cat: "传统技艺",
+    file: "04-活字印刷.html",
+    glow: "rgba(120, 96, 60, .45)",
+    desc: "字由你自己定，也由你自己刻：刮低底子让笔画凸起来，入窑烧硬——火候得卡在绿区，烧过了坯就裂；布字翻面、炀火按平，刷墨覆纸一路刷过去。",
+    tags: ["自己刻字", "控火候", "刷墨刷印"],
+    learned: "字反着扣进版框，纸上才是正的",
+  },
+  {
+    id: "bianzhong",
+    no: "其五",
+    name: "编钟",
+    cat: "传统音乐",
+    file: "05-编钟.html",
+    glow: "rgba(90, 130, 120, .5)",
+    desc: "敲一下，一个钟能响两个音。听两千四百年前的音阶。",
+    tags: ["敲击演奏", "声波渲染"],
+    learned: "一钟双音，两千四百年前就调准了",
+  },
+  {
+    id: "mortise",
+    no: "其六",
+    name: "榫卯",
+    cat: "传统技艺",
+    file: "06-榫卯.html",
+    glow: "rgba(160, 110, 60, .45)",
+    desc: "不用一根钉子。凸出来的叫榫，凹进去的叫卯，咬上就散不开。",
+    tags: ["拖拽拼装", "结构判定"],
+    learned: "榫与卯，一块木头认出了另一块",
+  },
+  {
+    id: "kite",
+    no: "其七",
+    name: "潍坊风筝",
+    cat: "传统技艺",
+    file: "07-风筝.html",
+    glow: "rgba(120, 160, 200, .45)",
+    desc: "扎骨架、糊纸、拴提线。做完了，得看它敢不敢飞。",
+    tags: ["物理试飞", "风力模拟"],
+    learned: "提线拴对位置，风才肯托住它",
+  },
+  {
+    id: "lion",
+    no: "其八",
+    name: "醒狮",
+    cat: "传统舞蹈",
+    file: "08-醒狮.html",
+    glow: "rgba(201, 162, 39, .42)",
+    desc: "鼓点一起，狮子就得跳。站起身挥动手臂，把它舞起来。",
+    tags: ["摄像头体感", "鼓点音效"],
+    learned: "狮子不看路，看你",
+  },
+];
+
+/* ---------- 进度存取 ---------- */
+function getProgress() {
+  try {
+    return JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function markDone(id) {
+  const p = getProgress();
+  p[id] = Date.now();
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(p));
+  } catch (e) {}
+}
+
+function isDone(id) {
+  return !!getProgress()[id];
+}
+
+/* ---------- 完成提示 ---------- */
+function showDoneToast(item, nextItem) {
+  const old = document.querySelector(".done-toast");
+  if (old) old.remove();
+
+  const el = document.createElement("div");
+  el.className = "done-toast";
+  el.innerHTML = `
+    <span class="mark">✓</span>
+    <span class="txt">「${item.name}」已完成
+      <small>${item.learned || "回到封面，挑下一个"}</small>
+    </span>
+    <a href="${nextItem ? nextItem.file : "index.html"}">
+      ${nextItem ? "下一个 · " + nextItem.name : "回到封面"} →
+    </a>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("show"));
+
+  setTimeout(() => {
+    el.classList.remove("show");
+    setTimeout(() => el.remove(), 600);
+  }, 7000);
+}
+
+/** 统一的通关处理：写进度 + 提示 + 可选音效 */
+function completeGame(id, opts = {}) {
+  markDone(id);
+  const idx = ITEMS.findIndex((i) => i.id === id);
+  const next = idx >= 0 && idx < ITEMS.length - 1 ? ITEMS[idx + 1] : null;
+  const item = ITEMS.find((i) => i.id === id) || { name: id };
+
+  if (opts.silent !== true) AudioKit.gong(1.6, 0.28);
+
+  setTimeout(() => {
+    showDoneToast({ name: item.name, learned: item.learned }, next);
+  }, opts.delay || 850);
+}
+
+/* ---------- 首页渲染 ---------- */
+function renderHome() {
+  const grid = document.getElementById("grid");
+  if (!grid) return;
+
+  const done = getProgress();
+
+  grid.innerHTML = ITEMS.map((it) => `
+    <a class="card ${done[it.id] ? "done" : ""}"
+       href="${it.file}"
+       style="--glow:${it.glow}">
+      <div class="card-top">
+        <span class="card-no">${it.no}</span>
+        <span class="card-cat">${it.cat}</span>
+      </div>
+      <h3>${it.name}</h3>
+      <p>${it.desc}</p>
+      <div class="card-foot">
+        ${it.tags.map((t) => `<span class="tag">${t}</span>`).join("")}
+      </div>
+    </a>
+  `).join("");
+
+  const count = Object.keys(done).filter((k) => ITEMS.some((i) => i.id === k)).length;
+  const el = document.getElementById("doneCount");
+  if (el) el.textContent = count;
+  const total = document.getElementById("totalCount");
+  if (total) total.textContent = ITEMS.length;
+}
+
+/* ---------- 工具：简易音效（WebAudio 合成，零音频资源） ---------- */
+const AudioKit = (() => {
+  let ctx = null;
+
+  function ensure() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+
+  function drum(freq = 110, dur = 0.28, gain = 0.5) {
+    const c = ensure();
+    if (!c) return;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(freq * 2.4, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.55, c.currentTime + dur);
+    g.gain.setValueAtTime(gain, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    o.connect(g).connect(c.destination);
+    o.start();
+    o.stop(c.currentTime + dur + 0.02);
+  }
+
+  function gong(dur = 1.8, gain = 0.32) {
+    const c = ensure();
+    if (!c) return;
+    const freqs = [196, 293.7, 392, 587.3, 784];
+    freqs.forEach((f, i) => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "sine";
+      o.frequency.value = f * (1 + Math.random() * 0.004);
+      g.gain.setValueAtTime(gain / (i + 1.6), c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      o.connect(g).connect(c.destination);
+      o.start();
+      o.stop(c.currentTime + dur);
+    });
+  }
+
+  function pluck(freq = 440, dur = 0.9, gain = 0.26) {
+    const c = ensure();
+    if (!c) return;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    const f = c.createBiquadFilter();
+    o.type = "triangle";
+    o.frequency.value = freq;
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(3200, c.currentTime);
+    f.frequency.exponentialRampToValueAtTime(600, c.currentTime + dur);
+    g.gain.setValueAtTime(gain, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    o.connect(f).connect(g).connect(c.destination);
+    o.start();
+    o.stop(c.currentTime + dur);
+  }
+
+  /** 钟：两个分音叠加，模拟青铜钟的"一钟双音" */
+  function bell(f1 = 261.6, f2 = 329.6, dur = 2.6, gain = 0.3) {
+    const c = ensure();
+    if (!c) return;
+    [f1, f2, f1 * 2.02, f2 * 2.98, f1 * 3.4].forEach((f, i) => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = i < 2 ? "sine" : "triangle";
+      o.frequency.value = f;
+      const gg = gain / (i * 1.9 + 1.1);
+      g.gain.setValueAtTime(gg, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0008, c.currentTime + dur * (1 - i * 0.12));
+      o.connect(g).connect(c.destination);
+      o.start();
+      o.stop(c.currentTime + dur);
+    });
+  }
+
+  function noise(dur = 0.16, gain = 0.2) {
+    const c = ensure();
+    if (!c) return;
+    const len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = c.createBufferSource();
+    const f = c.createBiquadFilter();
+    const g = c.createGain();
+    s.buffer = buf;
+    f.type = "highpass";
+    f.frequency.value = 1400;
+    g.gain.value = gain;
+    s.connect(f).connect(g).connect(c.destination);
+    s.start();
+  }
+
+  return { drum, gong, pluck, bell, noise, ensure };
+})();
+
+/* 供子页面使用 */
+window.ShiYi = { ITEMS, markDone, isDone, showDoneToast, completeGame, AudioKit };
+
+</script>
+<script>
+(() => {
+  const W = 1000, H = 620;
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const hint = document.getElementById("hint");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  /* ---------- 基准块（卯） ---------- */
+  const BASE = { x: 300, y: 260, w: 400, h: 160 };
+
+  // 两个卯眼
+  const SLOTS = {
+    dovetail: {
+      // 燕尾槽：上窄下宽，越拉越紧
+      path: (c) => {
+        c.moveTo(378, 260);
+        c.lineTo(422, 260);
+        c.lineTo(443, 352);
+        c.lineTo(357, 352);
+        c.closePath();
+      },
+      cx: 400,
+      bottom: 352,
+      label: "燕尾槽",
+    },
+    square: {
+      path: (c) => {
+        c.moveTo(582, 260);
+        c.lineTo(638, 260);
+        c.lineTo(638, 340);
+        c.lineTo(582, 340);
+        c.closePath();
+      },
+      cx: 610,
+      bottom: 340,
+      label: "方槽",
+    },
+  };
+
+  /* ---------- 榫件 ---------- */
+  const SHAFT = 44;
+  const HEAD_H = 44;
+  const PIECE_H = 180;
+
+  const pieces = [
+    {
+      id: "dovetail",
+      type: "dovetail",
+      x: 210, y: 420,
+      w: 90,
+      locked: false,
+      drag: false,
+      settle: 0,
+    },
+    {
+      id: "square",
+      type: "square",
+      x: 790, y: 420,
+      w: 80,
+      locked: false,
+      drag: false,
+      settle: 0,
+    },
+  ];
+
+  /* ---------- 木纹工具 ---------- */
+  function wood(x, y, w, h, tone, seed) {
+    const g = ctx.createLinearGradient(x, y, x + w * 0.4, y + h);
+    if (tone === "base") {
+      g.addColorStop(0, "#b98a58");
+      g.addColorStop(0.4, "#a97b4b");
+      g.addColorStop(1, "#8e6237");
+    } else {
+      g.addColorStop(0, "#c99a66");
+      g.addColorStop(0.4, "#b9885a");
+      g.addColorStop(1, "#966a3e");
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+
+    // 纹理
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    const lines = Math.max(4, Math.floor(h / 13));
+    for (let i = 0; i < lines; i++) {
+      const yy = y + ((i + 0.5) / lines) * h;
+      ctx.beginPath();
+      for (let xx = x; xx <= x + w; xx += 9) {
+        const off =
+          Math.sin((xx + seed * 53) * 0.017 + i * 1.9) * 2.6 +
+          Math.sin(xx * 0.055 + i * 0.7) * 1.3;
+        xx === x ? ctx.moveTo(xx, yy + off) : ctx.lineTo(xx, yy + off);
+      }
+      ctx.strokeStyle = "rgba(88,54,24,.14)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // 年轮暗斑
+    for (let i = 0; i < 3; i++) {
+      const cx = x + ((seed * 97 + i * 231) % w);
+      const cy = y + ((seed * 41 + i * 137) % h);
+      const rg = ctx.createRadialGradient(cx, cy, 1, cx, cy, 16 + i * 9);
+      rg.addColorStop(0, "rgba(120,76,34,.16)");
+      rg.addColorStop(1, "rgba(120,76,34,0)");
+      ctx.fillStyle = rg;
+      ctx.fillRect(cx - 30, cy - 30, 60, 60);
+    }
+    ctx.restore();
+  }
+
+  /* ---------- 画卯件 ---------- */
+  function drawBase() {
+    ctx.save();
+    // 底板阴影
+    ctx.shadowColor = "rgba(0,0,0,.5)";
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 12;
+    wood(BASE.x, BASE.y, BASE.w, BASE.h, "base", 1);
+    ctx.restore();
+
+    // 挖卯眼（只填槽内，不能整块反选，否则木头全被涂死）
+    ctx.save();
+    ctx.fillStyle = "#2a1a10";
+    ctx.beginPath();
+    SLOTS.dovetail.path(ctx);
+    ctx.fill();
+    ctx.beginPath();
+    SLOTS.square.path(ctx);
+    ctx.fill();
+    ctx.restore();
+
+    // 卯眼内壁（做深度）
+    ["dovetail", "square"].forEach((k) => {
+      const s = SLOTS[k];
+      ctx.save();
+      ctx.beginPath();
+      s.path(ctx);
+      ctx.clip();
+      const g = ctx.createLinearGradient(0, BASE.y, 0, s.bottom);
+      g.addColorStop(0, "rgba(0,0,0,.55)");
+      g.addColorStop(1, "rgba(0,0,0,.15)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, BASE.y, W, s.bottom - BASE.y);
+      ctx.restore();
+    });
+
+    // 木料轮廓
+    ctx.beginPath();
+    ctx.rect(BASE.x, BASE.y, BASE.w, BASE.h);
+    ctx.strokeStyle = "rgba(60,34,14,.55)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+
+  /* ---------- 画榫件 ---------- */
+  function drawPiece(p, hoverSlot) {
+    const shaft = SHAFT;
+    const top = p.y;
+    const headTop = p.y + PIECE_H - HEAD_H;
+    const headBottom = p.y + PIECE_H;
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.45)";
+    ctx.shadowBlur = p.drag ? 26 : 16;
+    ctx.shadowOffsetY = p.drag ? 12 : 6;
+
+    ctx.beginPath();
+    if (p.type === "dovetail") {
+      // 木杆
+      ctx.moveTo(p.x - shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, headTop);
+      // 燕尾头（内宽外窄）
+      ctx.lineTo(p.x + 43, headTop + 8);
+      ctx.lineTo(p.x + 43, headBottom - 6);
+      ctx.lineTo(p.x + 35, headBottom);
+      ctx.lineTo(p.x - 35, headBottom);
+      ctx.lineTo(p.x - 43, headBottom - 6);
+      ctx.lineTo(p.x - 43, headTop + 8);
+      ctx.lineTo(p.x - shaft / 2, headTop);
+    } else {
+      ctx.moveTo(p.x - shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, headTop);
+      ctx.lineTo(p.x + 28, headTop);
+      ctx.lineTo(p.x + 28, headBottom - 4);
+      ctx.lineTo(p.x - 28, headBottom - 4);
+      ctx.lineTo(p.x - 28, headTop);
+      ctx.lineTo(p.x - shaft / 2, headTop);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#b9885a";
+    ctx.fill();
+    ctx.restore();
+
+    // 木纹只画在路径内
+    ctx.save();
+    ctx.beginPath();
+    if (p.type === "dovetail") {
+      ctx.moveTo(p.x - shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, headTop);
+      ctx.lineTo(p.x + 43, headTop + 8);
+      ctx.lineTo(p.x + 43, headBottom - 6);
+      ctx.lineTo(p.x + 35, headBottom);
+      ctx.lineTo(p.x - 35, headBottom);
+      ctx.lineTo(p.x - 43, headBottom - 6);
+      ctx.lineTo(p.x - 43, headTop + 8);
+      ctx.lineTo(p.x - shaft / 2, headTop);
+    } else {
+      ctx.moveTo(p.x - shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, headTop);
+      ctx.lineTo(p.x + 28, headTop);
+      ctx.lineTo(p.x + 28, headBottom - 4);
+      ctx.lineTo(p.x - 28, headBottom - 4);
+      ctx.lineTo(p.x - 28, headTop);
+      ctx.lineTo(p.x - shaft / 2, headTop);
+    }
+    ctx.closePath();
+    ctx.clip();
+
+    const g = ctx.createLinearGradient(p.x - 50, 0, p.x + 50, 0);
+    g.addColorStop(0, "#c99a66");
+    g.addColorStop(0.45, "#b9885a");
+    g.addColorStop(1, "#8f6337");
+    ctx.fillStyle = g;
+    ctx.fillRect(p.x - 60, top, 120, PIECE_H);
+
+    for (let i = 0; i < 12; i++) {
+      const yy = top + (i / 12) * PIECE_H;
+      ctx.beginPath();
+      for (let xx = p.x - 60; xx <= p.x + 60; xx += 8) {
+        const off = Math.sin((xx + i * 40) * 0.02 + i) * 2 + Math.sin(xx * 0.07) * 1;
+        xx === p.x - 60 ? ctx.moveTo(xx, yy + off) : ctx.lineTo(xx, yy + off);
+      }
+      ctx.strokeStyle = "rgba(90,56,26,.13)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 描边
+    ctx.beginPath();
+    if (p.type === "dovetail") {
+      ctx.moveTo(p.x - shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, headTop);
+      ctx.lineTo(p.x + 43, headTop + 8);
+      ctx.lineTo(p.x + 43, headBottom - 6);
+      ctx.lineTo(p.x + 35, headBottom);
+      ctx.lineTo(p.x - 35, headBottom);
+      ctx.lineTo(p.x - 43, headBottom - 6);
+      ctx.lineTo(p.x - 43, headTop + 8);
+      ctx.lineTo(p.x - shaft / 2, headTop);
+    } else {
+      ctx.moveTo(p.x - shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, top);
+      ctx.lineTo(p.x + shaft / 2, headTop);
+      ctx.lineTo(p.x + 28, headTop);
+      ctx.lineTo(p.x + 28, headBottom - 4);
+      ctx.lineTo(p.x - 28, headBottom - 4);
+      ctx.lineTo(p.x - 28, headTop);
+      ctx.lineTo(p.x - shaft / 2, headTop);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = p.locked ? "rgba(60,34,14,.4)" : "rgba(60,34,14,.65)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // 吸附命中时的高亮
+    if (hoverSlot && !p.locked) {
+      ctx.save();
+      ctx.setLineDash([4, 5]);
+      ctx.strokeStyle = "rgba(232,200,106,.8)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.rect(p.x - 46, top - 6, 92, PIECE_H + 12);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /* ---------- 判定 ---------- */
+  function targetFor(p) {
+    const s = SLOTS[p.type];
+    return { x: s.cx, y: s.bottom - PIECE_H };
+  }
+
+  function nearSlot(p) {
+    const t = targetFor(p);
+    return Math.abs(p.x - t.x) < 34 && Math.abs(p.y - t.y) < 52;
+  }
+
+  let solved = false;
+
+  function lockPiece(p) {
+    const t = targetFor(p);
+    p.x = t.x;
+    p.y = t.y;
+    p.locked = true;
+    p.settle = 1;
+
+    // 木头撞击声
+    ShiYi.AudioKit.noise(0.12, 0.16);
+    ShiYi.AudioKit.drum(90, 0.18, 0.32);
+
+    const locked = pieces.filter((q) => q.locked).length;
+    if (locked >= 2 && !solved) {
+      solved = true;
+      hint.textContent = "严丝合缝 · 一根钉子也没用";
+      ShiYi.completeGame("mortise", { delay: 1000 });
+    } else {
+      hint.textContent = `咬上了 · 还剩 ${2 - locked} 块`;
+    }
+  }
+
+  /* ---------- 主循环 ---------- */
+  let dragPiece = null;
+  let dragOff = { x: 0, y: 0 };
+  let hoverId = null;
+
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+
+    // 背景（工作台）
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#1c1410");
+    bg.addColorStop(1, "#0b0806");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 台面木纹
+    ctx.save();
+    ctx.globalAlpha = 0.1;
+    for (let i = 0; i < 40; i++) {
+      const y = (i / 40) * H + Math.sin(i) * 2;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 20) {
+        const off = Math.sin(x * 0.008 + i) * 5;
+        x === 0 ? ctx.moveTo(x, y + off) : ctx.lineTo(x, y + off);
+      }
+      ctx.strokeStyle = i % 3 === 0 ? "#8a6038" : "#5a4028";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    drawBase();
+
+    // 已锁定的先画（在卯件之后，视觉上嵌入）
+    pieces.filter((p) => p.locked).forEach((p) => drawPiece(p, false));
+    pieces.filter((p) => !p.locked).forEach((p) => drawPiece(p, p.id === hoverId));
+
+    // 完成提示
+    if (solved) {
+      ctx.save();
+      ctx.font = "500 34px " + getComputedStyle(document.body).fontFamily;
+      ctx.fillStyle = "rgba(232,200,106,.9)";
+      ctx.textAlign = "center";
+      ctx.fillText("严丝合缝", 500, 200);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 交互 ---------- */
+  function toLocal(e) {
+    const r = cv.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * W,
+      y: ((e.clientY - r.top) / r.height) * H,
+    };
+  }
+
+  function pick(x, y) {
+    for (let i = pieces.length - 1; i >= 0; i--) {
+      const p = pieces[i];
+      if (p.locked) continue;
+      if (
+        x > p.x - 48 && x < p.x + 48 &&
+        y > p.y - 8 && y < p.y + PIECE_H + 8
+      ) return p;
+    }
+    return null;
+  }
+
+  cv.addEventListener("pointerdown", (e) => {
+    const p0 = toLocal(e);
+    const p = pick(p0.x, p0.y);
+    if (!p) return;
+    dragPiece = p;
+    p.drag = true;
+    dragOff = { x: p0.x - p.x, y: p0.y - p.y };
+    cv.classList.add("grabbing");
+    cv.setPointerCapture(e.pointerId);
+  });
+
+  cv.addEventListener("pointermove", (e) => {
+    const pt = toLocal(e);
+    if (dragPiece) {
+      dragPiece.x = pt.x - dragOff.x;
+      dragPiece.y = pt.y - dragOff.y;
+      hoverId = nearSlot(dragPiece) ? dragPiece.id : null;
+    } else {
+      const p = pick(pt.x, pt.y);
+      hoverId = null;
+      cv.style.cursor = p ? "grab" : "default";
+    }
+  });
+
+  cv.addEventListener("pointerup", (e) => {
+    if (!dragPiece) return;
+    const p = dragPiece;
+    p.drag = false;
+    cv.classList.remove("grabbing");
+
+    if (nearSlot(p)) {
+      lockPiece(p);
+    } else {
+      // 没对上，留一点回弹感
+      ShiYi.AudioKit.noise(0.09, 0.06);
+    }
+
+    dragPiece = null;
+    hoverId = null;
+  });
+
+  cv.addEventListener("pointercancel", () => {
+    if (dragPiece) dragPiece.drag = false;
+    dragPiece = null;
+    cv.classList.remove("grabbing");
+  });
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

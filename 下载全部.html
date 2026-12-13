@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b09">
+<title>下载全部关卡 · 拾遗</title>
+<style>
+:root {
+  --ink: #100b09; --paper: #f2e9d8; --paper-dim: #cdbfa8;
+  --cinnabar: #c8422f; --gold: #c9a227; --gold-lt: #e8c86a;
+  --serif: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #0b0807; }
+body {
+  min-height: 100vh; color: var(--paper); font-family: var(--sans);
+  background:
+    radial-gradient(120% 80% at 50% -10%, #35211a 0%, transparent 55%),
+    linear-gradient(170deg, #100b09 0%, #15100c 50%, #0b0807 100%);
+  background-attachment: fixed;
+  padding: 0 20px 72px;
+}
+.wrap { max-width: 720px; margin: 0 auto; }
+.top { padding: 26px 0 6px; display: flex; align-items: center; justify-content: space-between; }
+.brand { font-family: var(--serif); font-size: 20px; letter-spacing: .22em; }
+.back { color: rgba(242,233,216,.55); font-size: 13px; text-decoration: none; letter-spacing: .06em; }
+.back:hover { color: var(--gold-lt); }
+h1 { font-family: var(--serif); font-size: 27px; letter-spacing: .04em; margin: 26px 0 10px; font-weight: 400; }
+h1 em { font-style: normal; color: var(--gold-lt); }
+.lede { color: var(--paper-dim); font-size: 13.5px; line-height: 1.95; }
+.lede b { color: var(--paper); font-weight: 500; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 8px; }
+.btn {
+  appearance: none; border: 1px solid rgba(242,233,216,.24); background: rgba(242,233,216,.05);
+  color: var(--paper); padding: 12px 20px; border-radius: 999px; font-size: 13.5px;
+  font-family: var(--sans); letter-spacing: .06em; cursor: pointer; text-decoration: none;
+  transition: .2s; display: inline-flex; align-items: center; gap: 8px;
+}
+.btn:hover { border-color: rgba(232,200,106,.55); color: var(--gold-lt); background: rgba(201,162,39,.1); }
+.btn.pri { background: var(--cinnabar); border-color: var(--cinnabar); color: #fff; }
+.btn.pri:hover { background: #d9503b; border-color: #d9503b; color: #fff; }
+.btn[disabled] { opacity: .45; cursor: default; }
+.tip { font-size: 12px; color: rgba(242,233,216,.4); line-height: 1.9; margin-top: 10px; }
+.list { list-style: none; margin: 26px 0 0; border-top: 1px solid rgba(242,233,216,.1); }
+.row {
+  display: grid; grid-template-columns: 30px 1fr auto auto; align-items: center; gap: 14px;
+  padding: 15px 2px; border-bottom: 1px solid rgba(242,233,216,.08);
+}
+.no {
+  font-family: var(--serif); font-size: 12px; color: rgba(201,162,39,.85);
+  width: 25px; height: 25px; display: flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(201,162,39,.35); border-radius: 50%; padding-bottom: 1px;
+}
+.meta b { display: block; font-size: 15px; font-weight: 500; letter-spacing: .04em; }
+.meta i { display: block; font-style: normal; font-size: 12px; color: rgba(242,233,216,.42); margin-top: 4px; line-height: 1.5; }
+.size { font-size: 11.5px; color: rgba(242,233,216,.35); font-variant-numeric: tabular-nums; }
+.dl {
+  font-size: 12.5px; color: var(--gold-lt); text-decoration: none; padding: 7px 15px;
+  border: 1px solid rgba(201,162,39,.4); border-radius: 999px; transition: .2s; white-space: nowrap;
+}
+.dl:hover { background: var(--gold); color: #1a120e; border-color: var(--gold); }
+.bar { height: 2px; background: rgba(242,233,216,.1); margin-top: 18px; border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .25s; }
+.status { font-size: 12px; color: rgba(242,233,216,.45); margin-top: 8px; min-height: 17px; }
+.note {
+  margin-top: 30px; padding: 16px 18px; border-left: 2px solid rgba(201,162,39,.5);
+  background: rgba(242,233,216,.035); font-size: 12.5px; line-height: 1.95; color: rgba(242,233,216,.6);
+}
+.note b { color: rgba(242,233,216,.9); font-weight: 500; }
+@media (max-width: 520px) {
+  .row { grid-template-columns: 26px 1fr auto; row-gap: 6px; }
+  .size { display: none; }
+  .meta i { font-size: 11.5px; }
+  h1 { font-size: 23px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">拾 遗</div>
+    <a class="back" href="index.html">← 回封面</a>
+  </div>
+
+  <h1>把八个关卡<em>存到自己电脑</em></h1>
+  <p class="lede">
+    一共 <b>9 个文件、5.1 MB</b>。每个关卡都是一个<b>独立网页</b>——下载下来双击就用浏览器打开，
+    不用联网、不用装任何东西、也不用解压。想发给朋友，把这几个文件一起发过去就行。
+  </p>
+
+  <div class="acts">
+    <button class="btn pri" id="zip">⤓ 下载全部（一个 zip）</button>
+    <a class="btn" id="all" href="#">逐个下载这 9 个文件</a>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="status" id="status"></div>
+  <p class="tip">点「下载全部」会得到一个 zip：双击解压出「拾遗」文件夹，再双击里面的 index.html 就能玩。<br>
+  只想要某一关，就点那一条右边的「下载」——单个文件下载后双击直接打开，连解压都不用。</p>
+
+  <ul class="list">
+    <li class="row">
+      <span class="no">封</span>
+      <div class="meta">
+        <b>封面</b>
+        <i>八个入口的总目录，先从这里进</i>
+      </div>
+      <span class="size">21 KB</span>
+      <a class="dl" href="index.html" download="index.html">下载</a>
+    </li>
+    <li class="row">
+      <span class="no">一</span>
+      <div class="meta">
+        <b>皮影戏</b>
+        <i>《武松打虎》一镜到底，两处按键要卡准</i>
+      </div>
+      <span class="size">4.7 MB</span>
+      <a class="dl" href="01-皮影戏.html" download="01-皮影戏.html">下载</a>
+    </li>
+    <li class="row">
+      <span class="no">二</span>
+      <div class="meta">
+        <b>剪纸</b>
+        <i>自己走刀，剪透了花才掉下来</i>
+      </div>
+      <span class="size">52 KB</span>
+      <a class="dl" href="02-剪纸.html" download="02-剪纸.html">下载</a>
+    </li>
+    <li class="row">
+      <span class="no">三</span>
+      <div class="meta">
+        <b>扎染</b>
+        <i>缝、抽、泡缸、氧化、拆线见花</i>
+      </div>
+      <span class="size">114 KB</span>
+      <a class="dl" href="03-扎染.html" download="03-扎染.html">下载</a>
+    </li>
+    <li class="row">
+      <span class="no">四</span>
+      <div class="meta">
+        <b>活字印刷</b>
+        <i>自己刻字、控火候、排版刷墨印上纸</i>
+      </div>
+      <span class="size">107 KB</span>
+      <a class="dl" href="04-活字印刷.html" download="04-活字印刷.html">下载</a>
+    </li>
+    <li class="row">
+      <span class="no">五</span>
+      <div class="meta">
+        <b>编钟</b>
+        <i>敲一下，一个钟响两个音</i>
+      </div>
+      <span class="size">31 KB</span>
+      <a class="dl" href="05-编钟.html" download="05-编钟.html">下载</a>
+    </li>
+    <li class="row">
+      <span class="no">六</span>
+      <div class="meta">
+        <b>榫卯</b>
+        <i>不用一根钉子，拖拽拼装</i>
+      </div>
+      <span class="size">33 KB</span>
+      <a class="dl" href="06-榫卯.html" download="06-榫卯.html">下载</a>
+    </li>
+    <li class="row">
+      <span class="no">七</span>
+      <div class="meta">
+        <b>风筝</b>
+        <i>扎骨架、糊纸、拴提线、试飞</i>
+      </div>
+      <span class="size">32 KB</span>
+      <a class="dl" href="07-风筝.html" download="07-风筝.html">下载</a>
+    </li>
+    <li class="row">
+      <span class="no">八</span>
+      <div class="meta">
+        <b>醒狮</b>
+        <i>摄像头体感，站起身把狮子舞起来</i>
+      </div>
+      <span class="size">37 KB</span>
+      <a class="dl" href="08-醒狮.html" download="08-醒狮.html">下载</a>
+    </li>
+  </ul>
+
+  <div class="note">
+    <b>下载之后怎么用：</b><br>
+    1. 解压后双击 <b>index.html</b>（封面），用 Chrome / Edge / Safari 打开 → 从封面点进任意一关。<br>
+    2. 也可以直接双击 <b>01-皮影戏.html</b> 这样单独的一关，一样能玩。<br>
+    3. 想发给朋友：直接把整个「拾遗」文件夹（或那个 zip）发过去，对方解压双击就能玩，不用联网。<br>
+    4. 九个文件里只有皮影那一关带视频（4.7 MB），其余每关都只有几十 KB。<br>
+    5. 进度存在各自浏览器的本地存储里，换电脑不会带过去，但不影响玩。
+  </div>
+</div>
+
+<script>
+/* ---------- 逐个下载 ---------- */
+const links = Array.from(document.querySelectorAll('.dl'));
+const bar = document.getElementById('bar');
+const statusEl = document.getElementById('status');
+
+function setProgress(i, total, text) {
+  bar.style.width = (total ? (i / total * 100) : 0) + '%';
+  if (text !== undefined) statusEl.textContent = text;
+}
+
+function clickDl(a) {
+  const clone = a.cloneNode(true);
+  clone.style.display = 'none';
+  document.body.appendChild(clone);
+  clone.click();
+  setTimeout(() => clone.remove(), 100);
+}
+
+document.getElementById('all').addEventListener('click', async (e) => {
+  e.preventDefault();
+  const btn = e.currentTarget;
+  btn.setAttribute('disabled', '');
+  for (let i = 0; i < links.length; i++) {
+    clickDl(links[i]);
+    setProgress(i + 1, links.length, `已发出 ${i + 1} / ${links.length} 个文件：${links[i].getAttribute('download')}`);
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  statusEl.textContent = `全部 ${links.length} 个文件已发出，去下载文件夹看看。`;
+  setTimeout(() => btn.removeAttribute('disabled'), 1500);
+});
+
+/* ---------- 浏览器内打包 zip（STORE，无依赖） ---------- */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(u8) {
+  let c = 0xffffffff;
+  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function makeZip(entries) {
+  const enc = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+
+  for (const item of entries) {
+    const nameB = enc.encode(item.name);
+    const data = item.data;
+    const crc = crc32(data);
+    const size = data.length;
+
+    const lh = new Uint8Array(30 + nameB.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0x21, true);        // 1980-01-01
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameB.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(nameB, 30);
+    chunks.push(lh, data);
+
+    const ch = new Uint8Array(46 + nameB.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0x21, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameB.length, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameB, 46);
+    central.push(ch);
+
+    offset += lh.length + size;
+  }
+
+  let cdSize = 0;
+  for (const c of central) cdSize += c.length;
+
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, central.length, true);
+  ev.setUint16(10, central.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+
+  return new Blob([...chunks, ...central, eocd], { type: 'application/zip' });
+}
+
+function saveBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 20000);
+}
+
+document.getElementById('zip').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.setAttribute('disabled', '');
+  const names = links.map((a) => a.getAttribute('download'));
+  const entries = [];
+  try {
+    for (let i = 0; i < names.length; i++) {
+      setProgress(i, names.length, `正在读取 ${names[i]}（${i + 1}/${names.length}）…`);
+      const res = await fetch(encodeURI(names[i]), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const buf = new Uint8Array(await res.arrayBuffer());
+      entries.push({ name: '拾遗/' + names[i], data: buf });
+    }
+    setProgress(names.length, names.length, '正在打包…');
+    const blob = makeZip(entries);
+    saveBlob(blob, '拾遗-全部关卡.zip');
+    statusEl.textContent = '打包完成，共 ' + (blob.size / 1024 / 1024).toFixed(1) + ' MB，已开始下载。';
+  } catch (err) {
+    statusEl.textContent = '打包失败（' + err.message + '）。可以直接点上面的「全部下载」，或把整个文件夹拖到 U 盘 / 网盘。';
+  } finally {
+    btn.removeAttribute('disabled');
+    setProgress(0, 0);
+  }
+});
+</script>
+</body>
+</html>
