@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100b09">
-<title>潍坊风筝 · 等一阵风 | 拾遗</title>
+<title>潍坊风筝 · 扎糊绘放 | 拾遗</title>
 <style>
 /* ============================================
    拾遗 · 共用样式
@@ -471,7 +471,127 @@ body {
 
 </style>
 <style>
-  .canvas-box canvas { cursor: ns-resize; }
+  .bench {
+    width: 100%; max-width: 820px; margin: 0 auto;
+    padding: 0 clamp(10px, 3.5vw, 24px);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+
+  /* ---------- 工序轨 ---------- */
+  .rail {
+    display: flex; flex-wrap: wrap; gap: 3px; justify-content: center;
+    padding: 0 clamp(10px, 3vw, 24px);
+  }
+  .rail .s {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 12px 5px 8px; border-radius: 999px;
+    font-size: 12px; letter-spacing: .14em; color: rgba(242,233,216,.26);
+    border: 1px solid transparent; transition: .35s ease; white-space: nowrap;
+  }
+  .rail .s i {
+    font-style: normal; font-family: var(--serif); font-size: 10.5px;
+    width: 17px; height: 17px; display: grid; place-items: center;
+    border-radius: 50%; border: 1px solid currentColor; line-height: 1;
+  }
+  .rail .s.on { color: var(--gold-lt); border-color: rgba(201,162,39,.38); background: rgba(201,162,39,.07); }
+  .rail .s.done { color: rgba(232,200,106,.46); }
+  .rail .s.done i { color: #14100c; background: rgba(201,162,39,.45); border-color: transparent; }
+
+  /* ---------- 面板 ---------- */
+  .pane { display: none; width: 100%; flex-direction: column; align-items: center; gap: 10px; }
+  .pane.on { display: flex; }
+
+  .panel-label {
+    display: flex; align-items: baseline; gap: 10px; justify-content: center;
+    font-family: var(--serif); font-size: 14.5px; letter-spacing: .18em;
+    color: var(--gold-lt);
+  }
+  .panel-label small {
+    font-size: 11px; letter-spacing: .06em; color: rgba(242,233,216,.42);
+    font-family: var(--sans);
+  }
+
+  .board { position: relative; width: 100%; }
+  .board canvas { display: block; width: 100%; border-radius: 3px; touch-action: none; }
+  .board canvas.grab { cursor: grab; }
+  .board canvas.grabbing { cursor: grabbing; }
+  .board canvas.paint { cursor: crosshair; }
+
+  /* 绘图工具条 */
+  .tools {
+    display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: center;
+    padding: 0 4px;
+  }
+  .sw {
+    width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+    border: 1px solid rgba(242,233,216,.28); transition: .18s;
+    box-shadow: inset 0 0 0 2px rgba(10,7,5,.55);
+  }
+  .sw.on { transform: scale(1.14); border-color: #fff6dc; box-shadow: inset 0 0 0 2px rgba(10,7,5,.35), 0 0 0 2px rgba(232,200,106,.55); }
+  .tbtn {
+    font-size: 11.5px; letter-spacing: .08em; color: rgba(242,233,216,.6);
+    background: transparent; border: 1px solid rgba(242,233,216,.18);
+    border-radius: 999px; padding: 6px 12px; cursor: pointer; transition: .18s;
+    font-family: var(--sans);
+  }
+  .tbtn:hover { color: var(--paper); border-color: rgba(242,233,216,.4); }
+  .tbtn.on { color: #14100c; background: var(--gold); border-color: var(--gold); }
+  .sep { width: 1px; height: 18px; background: rgba(242,233,216,.14); margin: 0 2px; }
+
+  /* 进度条 */
+  .bar-line { display: flex; align-items: center; gap: 10px; width: min(340px, 82vw); }
+  .bar { flex: 1; height: 3px; border-radius: 3px; background: rgba(242,233,216,.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--cinnabar), var(--gold)); transition: width .18s ease; }
+  .bar-line span { font-size: 10.5px; color: rgba(242,233,216,.42); font-variant-numeric: tabular-nums; letter-spacing: .08em; white-space: nowrap; }
+
+  /* 操作区 */
+  .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 2px; }
+  .actions .btn { padding: 10px 22px; font-size: 13.5px; }
+  .btn.ghost {
+    border-color: rgba(242,233,216,.16); background: transparent; color: rgba(242,233,216,.5);
+  }
+  .btn.ghost:hover:not(:disabled) { color: var(--paper); border-color: rgba(242,233,216,.4); box-shadow: none; }
+  .btn.hold { position: relative; overflow: hidden; min-width: 148px; }
+  .btn.hold .fill {
+    position: absolute; left: 0; bottom: 0; width: 0%; height: 100%;
+    background: rgba(200,66,47,.35); transition: width .1s linear;
+  }
+  .btn.hold span { position: relative; }
+
+  /* 飞行仪表 */
+  .hud {
+    display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: center;
+    padding: 8px 12px; border-radius: 6px;
+    background: rgba(242,233,216,.045); border: 1px solid rgba(242,233,216,.09);
+    width: min(420px, 92vw);
+  }
+  .hud span {
+    font-size: 11.5px; letter-spacing: .08em; color: rgba(242,233,216,.45);
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .hud b {
+    font-weight: 600; font-variant-numeric: tabular-nums; color: rgba(242,233,216,.9);
+    font-size: 13px; letter-spacing: 0;
+  }
+  .hud b.ok { color: #9fd89a; }
+  .hud b.hot { color: #e8896f; }
+  .hud b.cold { color: #9aa6b8; }
+  .hud i.bar { display: inline-block; width: 72px; height: 5px; border-radius: 3px; background: rgba(242,233,216,.12); overflow: hidden; }
+  .hud i.bar u { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #6ea082, #e8c86a, #c8422f); transition: width .15s; }
+
+  .hint { font-size: 11.5px; letter-spacing: .1em; color: rgba(242,233,216,.45); text-align: center; min-height: 18px; max-width: 620px; line-height: 1.7; }
+  .hint.warn { color: var(--gold-lt); }
+  .hint.bad { color: #e8896f; }
+
+  @media (max-width: 560px) {
+    .rail { gap: 2px; padding: 0 4px; }
+    .rail .s { padding: 4px 8px 4px 5px; font-size: 10.5px; letter-spacing: .06em; gap: 4px; }
+    .rail .s i { width: 14px; height: 14px; font-size: 9px; }
+    .sw { width: 23px; height: 23px; }
+    .tbtn { padding: 5px 10px; font-size: 11px; }
+    .actions .btn { padding: 9px 16px; font-size: 12.5px; }
+  }
 </style>
 </head>
 <body>
@@ -485,22 +605,86 @@ body {
 
 <main class="stage">
   <div class="stage-head">
-    <h2>等一阵风</h2>
+    <h2>扎 · 糊 · 绘 · 放</h2>
     <p class="sub">
-      风筝已经扎好了。上下拖动那个金环——它拴在骨架的哪个位置，决定了风筝迎几度的风。
+      潍坊人做风筝，四道工序：削竹<b>扎</b>骨、<b>糊</b>纸蒙面、<b>绘</b>彩上色、拴线放<b>飞</b>。
+      骨架不正，纸就绷不匀；提线拴歪了，再好的风筝也上不去。这一只，从三根竹条开始，你自己做。
     </p>
   </div>
 
-  <div class="canvas-box">
-    <canvas id="cv"></canvas>
+  <div class="rail" id="rail"></div>
+
+  <div class="bench">
+
+    <!-- ① 扎骨 -->
+    <section class="pane on" data-pane="frame">
+      <div class="panel-label">扎骨架 <small>三根竹条，绑成一只沙燕</small></div>
+      <div class="board">
+        <canvas id="cvFrame" class="grab"></canvas>
+      </div>
+      <p class="hint" id="frameTip">把下面竹堆里的三根竹条，拖到虚线上</p>
+    </section>
+
+    <!-- ② 糊纸 -->
+    <section class="pane" data-pane="paste">
+      <div class="panel-label">糊纸 <small>刷浆糊，纸才咬得住竹条</small></div>
+      <div class="board">
+        <canvas id="cvPaste" class="paint"></canvas>
+      </div>
+      <div class="bar-line">
+        <div class="bar"><i id="pasteBar"></i></div>
+        <span id="pastePct">0%</span>
+      </div>
+    </section>
+
+    <!-- ③ 绘面 -->
+    <section class="pane" data-pane="paint">
+      <div class="panel-label">绘面 <small>沙燕的脸，你自己给</small></div>
+      <div class="board">
+        <canvas id="cvPaint" class="paint"></canvas>
+      </div>
+      <div class="tools" id="tools"></div>
+    </section>
+
+    <!-- ④ 拴线 -->
+    <section class="pane" data-pane="tow">
+      <div class="panel-label">拴提线 <small>拴在哪儿，决定它迎几度的风</small></div>
+      <div class="board">
+        <canvas id="cvTow" class="grab"></canvas>
+      </div>
+      <p class="hint" id="towTip">把金环拖到绿色那一段里</p>
+    </section>
+
+    <!-- ⑤ 放飞 -->
+    <section class="pane" data-pane="fly">
+      <div class="panel-label">放飞 <small>风大松线，风小收线</small></div>
+      <div class="board">
+        <canvas id="cvFly" class="paint"></canvas>
+      </div>
+      <div class="hud" id="hud" style="display:none">
+        <span>高度 <b id="hH">0%</b></span>
+        <span>目标 <b style="color:rgba(232,200,106,.85)">84%</b></span>
+        <span>风 <b id="hW">5.6</b></span>
+        <span>迎角 <b id="hA">18°</b></span>
+        <span>升力 <i class="bar"><u id="hL"></u></i></span>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button class="btn solid" id="btnGo">下一步</button>
+      <button class="btn ghost" id="btnAlt" style="display:none">重来</button>
+    </div>
+
+    <p class="hint" id="hint"></p>
   </div>
 
-  <p class="hint" id="hint">拖动金环，调整提线位置</p>
-
   <div class="fact">
-    <b>潍坊风筝</b>，2006 年列入国家级非遗名录，山东潍坊被称为"世界风筝都"。
-    扎、糊、绘、放，四道工序。<b>提线拴在哪儿最要紧</b>——拴高了低头，拴低了栽头，
-    只有那个位置对了，风才肯托住它。这不是蛮力，是角度。
+    <b>潍坊风筝</b>｜2006 年列入第一批国家级非遗名录，山东潍坊被叫作"世界风筝都"。
+    做一只要过四道手：<b>扎</b>——削竹、烤弯、绑扎，竹条要削得一样薄，翅膀才不偏；
+    <b>糊</b>——绢或宣纸蒙上去，浆糊刷匀，纸绷得像鼓面；
+    <b>绘</b>——沙燕的脸讲究对称，一只眼大一只眼小，飞起来就"歪头"；
+    <b>放</b>——提线（脚线）拴在骨架上哪一点，决定迎角：拴高了低头扎地，拴低了仰头打转。
+    <br>老话说"风筝好不好，飞起来才知道"。竹、纸、线、风，四样凑齐了，它才肯上去。
   </div>
 </main>
 
@@ -587,8 +771,8 @@ const ITEMS = [
     cat: "传统技艺",
     file: "07-风筝.html",
     glow: "rgba(120, 160, 200, .45)",
-    desc: "扎骨架、糊纸、拴提线。做完了，得看它敢不敢飞。",
-    tags: ["物理试飞", "风力模拟"],
+    desc: "三根竹条扎成一只沙燕，刷浆糊蒙纸，脸由你自己画——拴好提线，再跟着风一收一放，把它送上云层。",
+    tags: ["四道工序", "自己画图案", "跟风收放线"],
     learned: "提线拴对位置，风才肯托住它",
   },
   {
@@ -802,399 +986,1523 @@ window.ShiYi = { ITEMS, markDone, isDone, showDoneToast, completeGame, AudioKit 
 </script>
 <script>
 (() => {
-  const W = 1000, H = 620;
-  const cv = document.getElementById("cv");
-  const ctx = cv.getContext("2d");
-  const hint = document.getElementById("hint");
+  "use strict";
+
+  /* ============================================================
+     公共
+     ============================================================ */
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const $ = (s) => document.querySelector(s);
+  const hintEl = $("#hint");
+  const FONT = getComputedStyle(document.body).fontFamily;
 
-  cv.width = W * dpr;
-  cv.height = H * dpr;
-  ctx.scale(dpr, dpr);
-
-  /* ---------- 状态 ---------- */
-  const S = {
-    t: 0.9,           // 提线点在骨架上的位置 0(头) ~ 1(尾)
-    height: 0.28,     // 0 地面 ~ 1 高空
-    vy: 0,
-    wind: 9,
-    alpha: 0,
-    cl: 0,
-    lift: 0,
-    dragging: false,
-    solved: false,
-    holdHigh: 0,
-  };
-
-  const KITE_W = 210, KITE_H = 230;
-
-  /* ---------- 空气动力学 ---------- */
-  // 迎角 → 升力系数（16° 前后达到峰值，之后失速）
-  function liftCoef(a) {
-    if (a <= 0) return 0.05;
-    if (a < 8) return 0.05 + (a / 8) * 0.7;
-    if (a < 16) return 0.75 + ((a - 8) / 8) * 0.42;
-    if (a < 21) return 1.17 - ((a - 16) / 5) * 0.24;
-    if (a < 28) return 0.93 - ((a - 21) / 7) * 0.42;
-    return Math.max(0.12, 0.51 - (a - 28) * 0.016);
+  function setup(cv, W, H) {
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.aspectRatio = W + " / " + H;
+    const c = cv.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return c;
   }
-
-  /* ---------- 云 ---------- */
-  const clouds = Array.from({ length: 7 }, (_, i) => ({
-    x: Math.random() * W,
-    y: 40 + Math.random() * 240,
-    s: 0.5 + Math.random() * 1.1,
-    v: 6 + Math.random() * 10,
-  }));
-
-  /* ---------- 风的粒子 ---------- */
-  const gusts = Array.from({ length: 40 }, () => ({
-    x: Math.random() * W,
-    y: Math.random() * H,
-    len: 10 + Math.random() * 34,
-    a: 0.05 + Math.random() * 0.14,
-  }));
-
-  function kitePos() {
-    return {
-      x: 620,
-      y: 500 - S.height * 380,
-      rot: -S.alpha * 0.014,
-    };
-  }
-
-  /* ---------- 画背景 ---------- */
-  function drawSky() {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    const h = S.height;
-    g.addColorStop(0, `hsl(210, 42%, ${10 + h * 12}%)`);
-    g.addColorStop(0.45, `hsl(206, 38%, ${16 + h * 16}%)`);
-    g.addColorStop(1, `hsl(200, 30%, ${26 + h * 18}%)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-
-    // 地平线
-    const gr = ctx.createLinearGradient(0, H - 90, 0, H);
-    gr.addColorStop(0, "rgba(30,24,16,0)");
-    gr.addColorStop(1, "rgba(28,20,14,.85)");
-    ctx.fillStyle = gr;
-    ctx.fillRect(0, H - 90, W, 90);
-  }
-
-  function drawClouds(dt) {
-    ctx.save();
-    clouds.forEach((c) => {
-      c.x += c.v * (S.wind / 9) * dt * 0.6;
-      if (c.x > W + 200) c.x = -200;
-
-      const r = 44 * c.s;
-      const g = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, r * 1.6);
-      g.addColorStop(0, "rgba(226,236,246,.16)");
-      g.addColorStop(0.6, "rgba(200,216,232,.07)");
-      g.addColorStop(1, "rgba(200,216,232,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(c.x, c.y, r * 1.9, r * 0.72, 0, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.restore();
-  }
-
-  function drawGusts(dt) {
-    ctx.save();
-    ctx.lineCap = "round";
-    gusts.forEach((g) => {
-      g.x += S.wind * 22 * dt;
-      if (g.x > W + 60) {
-        g.x = -60;
-        g.y = Math.random() * H;
-      }
-      ctx.strokeStyle = `rgba(200,224,240,${g.a})`;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(g.x, g.y);
-      ctx.lineTo(g.x + g.len, g.y + 1.5);
-      ctx.stroke();
-    });
-    ctx.restore();
-  }
-
-  /* ---------- 画风筝 ---------- */
-  function kitePath(cx, cy, w, h) {
-    ctx.beginPath();
-    ctx.moveTo(0, -h * 0.44);
-    // 右翅前缘
-    ctx.quadraticCurveTo(w * 0.2, -h * 0.36, w * 0.5, -h * 0.3);
-    // 右翅后缘
-    ctx.quadraticCurveTo(w * 0.33, -h * 0.04, w * 0.15, h * 0.03);
-    // 右尾
-    ctx.lineTo(w * 0.1, h * 0.31);
-    ctx.lineTo(w * 0.035, h * 0.16);
-    ctx.lineTo(0, h * 0.27);
-    // 左尾
-    ctx.lineTo(-w * 0.035, h * 0.16);
-    ctx.lineTo(-w * 0.1, h * 0.31);
-    ctx.lineTo(-w * 0.15, h * 0.03);
-    // 左翅后缘
-    ctx.quadraticCurveTo(-w * 0.33, -h * 0.04, -w * 0.5, -h * 0.3);
-    // 左翅前缘
-    ctx.quadraticCurveTo(-w * 0.2, -h * 0.36, 0, -h * 0.44);
-    ctx.closePath();
-  }
-
-  function drawKite() {
-    const p = kitePos();
-    const w = KITE_W, h = KITE_H;
-
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rot);
-
-    // 线
-    ctx.save();
-    ctx.strokeStyle = "rgba(240,238,228,.35)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(60, 40, 200, 210 - S.height * 60);
-    ctx.stroke();
-    ctx.restore();
-
-    // 影子
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,.42)";
-    ctx.shadowBlur = 22;
-    ctx.shadowOffsetX = 8;
-    ctx.shadowOffsetY = 10;
-    kitePath(p.x, p.y, w, h);
-    ctx.fillStyle = "#b8381f";
-    ctx.fill();
-    ctx.restore();
-
-    // 主体
-    kitePath(0, 0, w, h);
-    const g = ctx.createLinearGradient(-w * 0.5, -h * 0.4, w * 0.5, h * 0.3);
-    g.addColorStop(0, "#d4523a");
-    g.addColorStop(0.5, "#c03e26");
-    g.addColorStop(1, "#9d2c18");
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = "rgba(30,14,8,.75)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 中脊（竹条）
-    ctx.strokeStyle = "rgba(60,30,12,.5)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, -h * 0.42);
-    ctx.lineTo(0, h * 0.24);
-    ctx.stroke();
-    // 横撑
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.46, -h * 0.28);
-    ctx.quadraticCurveTo(0, -h * 0.16, w * 0.46, -h * 0.28);
-    ctx.stroke();
-
-    // 金色纹样
-    ctx.strokeStyle = "rgba(232,200,106,.55)";
-    ctx.lineWidth = 1.6;
-    [-1, 1].forEach((s) => {
-      ctx.beginPath();
-      ctx.moveTo(s * w * 0.1, -h * 0.12);
-      ctx.quadraticCurveTo(s * w * 0.26, -h * 0.1, s * w * 0.4, -h * 0.24);
-      ctx.stroke();
-    });
-
-    // 眼睛
-    [-1, 1].forEach((s) => {
-      ctx.beginPath();
-      ctx.arc(s * w * 0.075, -h * 0.33, w * 0.034, 0, Math.PI * 2);
-      ctx.fillStyle = "#f6ecd8";
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(s * w * 0.075, -h * 0.33, w * 0.015, 0, Math.PI * 2);
-      ctx.fillStyle = "#1a1008";
-      ctx.fill();
-    });
-
-    // 提线环
-    const ringY = -h * 0.3 + S.t * h * 0.52;
-    ctx.beginPath();
-    ctx.arc(0, ringY, 13, 0, Math.PI * 2);
-    ctx.fillStyle = S.dragging ? "rgba(232,200,106,.95)" : "rgba(232,200,106,.55)";
-    ctx.fill();
-    ctx.strokeStyle = S.dragging ? "#fff6dc" : "rgba(255,246,220,.7)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(0, ringY, 4, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(60,30,10,.7)";
-    ctx.fill();
-
-    ctx.restore();
-
-    return {
-      ringY: p.y + (-h * 0.3 + S.t * h * 0.52) * Math.cos(p.rot),
-      x: p.x,
-      ringLocalY: -h * 0.3 + S.t * h * 0.52,
-    };
-  }
-
-  /* ---------- 仪表 ---------- */
-  function drawGauges() {
-    // 高度条
-    const bx = 52, by = 120, bh = 400;
-    ctx.save();
-    ctx.fillStyle = "rgba(242,233,216,.07)";
-    ctx.fillRect(bx, by, 8, bh);
-    const hh = bh * S.height;
-    const hg = ctx.createLinearGradient(0, by + bh - hh, 0, by + bh);
-    hg.addColorStop(0, "rgba(232,200,106,.9)");
-    hg.addColorStop(1, "rgba(200,66,47,.85)");
-    ctx.fillStyle = hg;
-    ctx.fillRect(bx, by + bh - hh, 8, hh);
-
-    ctx.fillStyle = "rgba(242,233,216,.35)";
-    ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
-    ctx.textAlign = "left";
-    ctx.fillText("高度", bx - 4, by - 14);
-    ctx.fillText(Math.round(S.height * 100) + "%", bx - 6, by + bh + 22);
-    ctx.restore();
-
-    // 迎角 + 升力
-    const gx = 760, gy = 64, gw = 190;
-    ctx.save();
-    ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
-    ctx.fillStyle = "rgba(242,233,216,.4)";
-    ctx.textAlign = "left";
-    ctx.fillText("迎角", gx, gy);
-    ctx.fillStyle = "rgba(242,233,216,.85)";
-    ctx.font = "600 15px " + getComputedStyle(document.body).fontFamily;
-    ctx.fillText(S.alpha.toFixed(1) + "°", gx + 44, gy + 1);
-
-    ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
-    ctx.fillStyle = "rgba(242,233,216,.4)";
-    ctx.fillText("升力", gx, gy + 30);
-
-    ctx.fillStyle = "rgba(242,233,216,.1)";
-    ctx.fillRect(gx, gy + 40, gw, 7);
-    const ratio = Math.min(S.lift / 1.6, 1);
-    const lg = ctx.createLinearGradient(gx, 0, gx + gw, 0);
-    lg.addColorStop(0, "rgba(110,160,130,.9)");
-    lg.addColorStop(0.7, "rgba(232,200,106,.95)");
-    lg.addColorStop(1, "rgba(200,66,47,.95)");
-    ctx.fillStyle = lg;
-    ctx.fillRect(gx, gy + 40, gw * ratio, 7);
-
-    // 平衡线
-    ctx.strokeStyle = "rgba(255,255,255,.5)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(gx + gw * (1 / 1.6), gy + 37);
-    ctx.lineTo(gx + gw * (1 / 1.6), gy + 50);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  /* ---------- 主循环 ---------- */
-  let last = performance.now();
-
-  function frame(now) {
-    const dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-
-    // 风速缓变
-    S.wind = 9 + Math.sin(now * 0.00055) * 1.4 + Math.sin(now * 0.0017) * 0.5;
-
-    // 迎角：提线越靠下，迎风角越大
-    S.alpha = 34 - 40 * S.t;
-    S.cl = liftCoef(S.alpha);
-
-    // 升力 vs 重力
-    S.lift = S.cl * S.wind * S.wind * 0.0154;
-    const acc = (S.lift - 1) * 1.6;
-
-    S.vy += acc * dt;
-    S.vy *= 0.97;
-    S.height = Math.max(0, Math.min(1.15, S.height + S.vy * dt * 0.6));
-
-    if (S.height <= 0.001) S.vy = Math.max(0, S.vy);
-
-    // 通关判定
-    if (!S.solved && S.height > 0.84) {
-      S.holdHigh += dt;
-      if (S.holdHigh > 0.8) {
-        S.solved = true;
-        hint.textContent = "上去了 · 就是那个位置";
-        ShiYi.completeGame("kite", { delay: 800 });
-      }
-    } else {
-      S.holdHigh = 0;
-    }
-
-    drawSky();
-    drawClouds(dt);
-    drawGusts(dt);
-    drawKite();
-    drawGauges();
-
-    // 状态提示
-    if (!S.solved) {
-      let msg;
-      if (S.alpha > 26) msg = "迎角太大 · 风从上面压下来，失速";
-      else if (S.alpha > 20) msg = "快失速了 · 提线再往上一点";
-      else if (S.alpha < 5) msg = "迎角太小 · 风兜不住";
-      else if (S.lift < 0.92) msg = "升力不够 · 提线往下挪";
-      else msg = "升力够了，等它爬";
-      hint.textContent = msg;
-    }
-
-    requestAnimationFrame(frame);
-  }
-
-  /* ---------- 交互 ---------- */
-  function toLocal(e) {
+  function local(cv, e, W, H) {
     const r = cv.getBoundingClientRect();
     return {
       x: ((e.clientX - r.left) / r.width) * W,
       y: ((e.clientY - r.top) / r.height) * H,
     };
   }
-
-  function hitRing(pt) {
-    const p = kitePos();
-    const ry = p.y + (-KITE_H * 0.3 + S.t * KITE_H * 0.52);
-    const d = Math.hypot(pt.x - p.x, pt.y - ry);
-    return d < 46;
+  function hint(text, kind) {
+    hintEl.textContent = text || "";
+    hintEl.className = "hint" + (kind ? " " + kind : "");
   }
 
-  cv.addEventListener("pointerdown", (e) => {
-    const pt = toLocal(e);
-    if (!hitRing(pt)) return;
-    S.dragging = true;
-    cv.setPointerCapture(e.pointerId);
-    ShiYi.AudioKit.pluck(420, 0.2, 0.08);
-  });
-
-  cv.addEventListener("pointermove", (e) => {
-    if (!S.dragging) return;
-    const pt = toLocal(e);
-    const p = kitePos();
-    // 指针 y 反算到骨架上的比例
-    const top = p.y - KITE_H * 0.3;
-    const t = (pt.y - top) / (KITE_H * 0.52);
-    S.t = Math.max(0, Math.min(1, t));
-  });
-
-  function endDrag() {
-    S.dragging = false;
+  /* 风筝外形：局部坐标，中心 (0,0) */
+  function kitePath(c, w, h) {
+    c.beginPath();
+    c.moveTo(0, -h * 0.44);                                          // 头顶
+    c.quadraticCurveTo(w * 0.10, -h * 0.455, w * 0.155, -h * 0.405); // 圆头右
+    c.quadraticCurveTo(w * 0.20, -h * 0.375, w * 0.26, -h * 0.33);   // 肩
+    c.quadraticCurveTo(w * 0.39, -h * 0.24, w * 0.50, -h * 0.12);    // 前缘 → 右翼尖
+    c.quadraticCurveTo(w * 0.37, -h * 0.02, w * 0.245, h * 0.055);   // 翼后缘回收
+    c.quadraticCurveTo(w * 0.215, h * 0.075, w * 0.20, h * 0.135);   // 腰
+    c.lineTo(w * 0.295, h * 0.31);                                    // 右外尾尖
+    c.lineTo(w * 0.10, h * 0.205);                                    // 剪口
+    c.lineTo(0, h * 0.285);                                           // 中尾
+    c.lineTo(-w * 0.10, h * 0.205);
+    c.lineTo(-w * 0.295, h * 0.31);
+    c.lineTo(-w * 0.20, h * 0.135);
+    c.quadraticCurveTo(-w * 0.195, h * 0.09, -w * 0.245, h * 0.055);
+    c.quadraticCurveTo(-w * 0.37, -h * 0.02, -w * 0.50, -h * 0.12);
+    c.quadraticCurveTo(-w * 0.39, -h * 0.24, -w * 0.26, -h * 0.33);
+    c.quadraticCurveTo(-w * 0.20, -h * 0.375, -w * 0.155, -h * 0.405);
+    c.quadraticCurveTo(-w * 0.10, -h * 0.455, 0, -h * 0.44);
+    c.closePath();
   }
-  cv.addEventListener("pointerup", endDrag);
-  cv.addEventListener("pointercancel", endDrag);
 
-  requestAnimationFrame(frame);
+  /* 骨架上那个位置 / 尺寸（工作台坐标） */
+  const KX = 450, KY = 330, KW = 380, KH = 420;
+  const PAD = { x: KW * 0.5, top: KH * 0.44, bot: KH * 0.31 };
+
+  /* 竹条：中脊、上横、下横 */
+  const BAMBOO = [
+    { id: "spine", len: 288, tx: KX, ty: KY - KH * 0.06, trot: -Math.PI / 2 },
+    { id: "upper", len: 252, tx: KX, ty: KY - KH * 0.245, trot: 0 },
+    { id: "lower", len: 168, tx: KX, ty: KY + KH * 0.06, trot: 0 },
+  ];
+
+  /* 画出竹条（工作台坐标） */
+  function strokeBamboo(c, x1, y1, x2, y2, alpha) {
+    c.save();
+    c.lineCap = "round";
+    c.strokeStyle = `rgba(28,18,10,${0.34 * alpha})`;
+    c.lineWidth = 7;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    c.strokeStyle = `rgba(196,164,104,${0.92 * alpha})`;
+    c.lineWidth = 4.4;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    c.strokeStyle = `rgba(238,214,158,${0.5 * alpha})`;
+    c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(x1, y1 - 0.8); c.lineTo(x2, y2 - 0.8); c.stroke();
+    c.restore();
+  }
+
+  /* 宣纸质感底色 */
+  function paperFill(c, w, h, tint) {
+    const g = c.createLinearGradient(0, -h * 0.44, 0, h * 0.31);
+    g.addColorStop(0, tint || "#f3ead6");
+    g.addColorStop(1, tint ? tint : "#e2d5b9");
+    c.fillStyle = g;
+    c.fill();
+  }
+
+  /* ============================================================
+     工序切换
+     ============================================================ */
+  const STEPS = [
+    { k: "frame", no: "一", name: "扎骨" },
+    { k: "paste", no: "二", name: "糊纸" },
+    { k: "paint", no: "三", name: "绘面" },
+    { k: "tow", no: "四", name: "拴线" },
+    { k: "fly", no: "五", name: "放飞" },
+  ];
+  let step = 0;
+  const railEls = {};
+
+  function buildRail() {
+    const rail = $("#rail");
+    STEPS.forEach((s) => {
+      const d = document.createElement("div");
+      d.className = "s";
+      d.innerHTML = `<i>${s.no}</i>${s.name}`;
+      rail.appendChild(d);
+      railEls[s.k] = d;
+    });
+  }
+  function syncRail() {
+    STEPS.forEach((s, i) => {
+      railEls[s.k].classList.toggle("on", i === step);
+      railEls[s.k].classList.toggle("done", i < step);
+    });
+    document.querySelectorAll(".pane").forEach((p, i) => p.classList.toggle("on", i === step));
+  }
+
+  /* 按钮统一分发 */
+  const btnGo = $("#btnGo");
+  const btnAlt = $("#btnAlt");
+  let btnHandler = null;
+  let altHandler = null;
+  let suppressUntil = 0;
+
+  function setBtn(label, handler, disabled) {
+    btnGo.textContent = label;
+    btnGo.classList.remove("hold");
+    btnHandler = handler || null;
+    btnGo.disabled = !!disabled;
+    holdDown = null;
+    holdUp = null;
+    holdActive = false;
+  }
+  function setHoldBtn(label, onDown, onUp) {
+    btnGo.classList.add("hold");
+    btnGo.innerHTML = `<div class="fill" id="holdFill"></div><span>${label}</span>`;
+    btnGo.disabled = false;
+    btnHandler = null;
+    holdDown = onDown;
+    holdUp = onUp;
+  }
+  let holdDown = null, holdUp = null, holdActive = false;
+
+  btnGo.addEventListener("click", () => {
+    btnGo.blur();
+    if (performance.now() < suppressUntil) return;
+    if (btnGo.disabled) return;
+    if (btnHandler) btnHandler();
+  });
+  btnGo.addEventListener("pointerdown", (e) => {
+    if (!holdDown || performance.now() < suppressUntil) return;
+    e.preventDefault();
+    holdActive = true;
+    holdDown();
+  });
+  const endHold = () => {
+    if (!holdUp || !holdActive) return;
+    holdActive = false;
+    holdUp();
+    suppressUntil = performance.now() + 380;
+  };
+  btnGo.addEventListener("pointerup", endHold);
+  btnGo.addEventListener("pointercancel", endHold);
+  window.addEventListener("pointerup", endHold);
+  btnGo.addEventListener("pointerleave", (e) => {
+    if (holdActive && e.buttons === 0) endHold();
+  });
+
+  btnAlt.addEventListener("click", () => {
+    if (performance.now() < suppressUntil) return;
+    if (altHandler) altHandler();
+  });
+  function setAlt(label, handler) {
+    if (!label) { btnAlt.style.display = "none"; altHandler = null; return; }
+    btnAlt.textContent = label;
+    btnAlt.style.display = "";
+    altHandler = handler || null;
+  }
+
+  /* ============================================================
+     ① 扎骨架
+     ============================================================ */
+  const FW = 900, FH = 660;
+  const cvF = $("#cvFrame"), ctxF = setup(cvF, FW, FH);
+  const frameTip = $("#frameTip");
+
+  const pieces = BAMBOO.map((b, i) => ({
+    ...b,
+    x: 200, y: 512 + i * 58, rot: 0, placed: false, lift: 0,
+  }));
+  let dragP = null, dragOff = { x: 0, y: 0 }, dragStart = null, dragMoved = 0;
+  let bindT = 0, frameDone = false;
+
+  function pieceEnds(p) {
+    const dx = Math.cos(p.rot) * p.len / 2, dy = Math.sin(p.rot) * p.len / 2;
+    return [p.x - dx, p.y - dy, p.x + dx, p.y + dy];
+  }
+  function distToSeg(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const L = dx * dx + dy * dy || 1;
+    let t = ((px - x1) * dx + (py - y1) * dy) / L;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
+  }
+
+  function drawFrame() {
+    const c = ctxF;
+    c.clearRect(0, 0, FW, FH);
+
+    // 工作台
+    const bg = c.createLinearGradient(0, 0, 0, FH);
+    bg.addColorStop(0, "#241a12");
+    bg.addColorStop(1, "#160f0a");
+    c.fillStyle = bg;
+    c.fillRect(0, 0, FW, FH);
+    const vg = c.createRadialGradient(KX, KY, 120, KX, KY, 560);
+    vg.addColorStop(0, "rgba(70,48,30,.32)");
+    vg.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = vg;
+    c.fillRect(0, 0, FW, FH);
+
+    // 木纹桌板
+    c.save();
+    c.globalAlpha = 0.10;
+    c.strokeStyle = "#e8d7b4";
+    c.lineWidth = 1;
+    for (let i = 0; i < 26; i++) {
+      const y = 40 + i * 24;
+      c.beginPath();
+      c.moveTo(0, y);
+      c.bezierCurveTo(240, y - 7, 460, y + 9, 900, y - 3);
+      c.stroke();
+    }
+    c.restore();
+
+    // 剪影 + 虚线轮廓
+    c.save();
+    c.translate(KX, KY);
+    kitePath(c, KW, KH);
+    c.fillStyle = "rgba(242,233,216,.045)";
+    c.fill();
+    c.setLineDash([7, 9]);
+    c.strokeStyle = "rgba(232,200,106,.45)";
+    c.lineWidth = 1.8;
+    c.stroke();
+    c.restore();
+
+    // 三个槽位提示
+    if (!frameDone) {
+      pieces.forEach((p) => {
+        if (p.placed) return;
+        c.save();
+        c.setLineDash([3, 7]);
+        c.strokeStyle = "rgba(232,200,106,.2)";
+        c.lineWidth = 2;
+        const dx = Math.cos(p.trot) * p.len / 2, dy = Math.sin(p.trot) * p.len / 2;
+        c.beginPath();
+        c.moveTo(p.tx - dx, p.ty - dy);
+        c.lineTo(p.tx + dx, p.ty + dy);
+        c.stroke();
+        c.restore();
+      });
+    }
+
+    // 已放好的竹条
+    pieces.filter((p) => p.placed).forEach((p) => {
+      const [x1, y1, x2, y2] = pieceEnds(p);
+      strokeBamboo(c, x1, y1, x2, y2, 1);
+    });
+
+    // 绑扎：交叉点绕线
+    if (bindT > 0) {
+      const cross = [
+        [KX, KY - KH * 0.255],
+        [KX, KY + KH * 0.06],
+        [KX, KY - KH * 0.425],
+      ];
+      cross.forEach((p, i) => {
+        const k = Math.max(0, Math.min(1, (bindT - i * 0.18) / 0.34));
+        if (k <= 0) return;
+        c.save();
+        c.strokeStyle = "rgba(238,232,214,.85)";
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(p[0], p[1], 11, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2);
+        c.stroke();
+        c.strokeStyle = "rgba(238,232,214,.35)";
+        c.beginPath();
+        c.arc(p[0], p[1], 7, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2);
+        c.stroke();
+        c.restore();
+      });
+    }
+
+    // 竹堆标签
+    if (!frameDone) {
+      c.save();
+      c.font = "12px " + FONT;
+      c.fillStyle = "rgba(242,233,216,.3)";
+      c.textAlign = "left";
+      c.fillText("竹 堆", 26, 496);
+      c.restore();
+    }
+
+    // 未放置的竹条（跟着手指走的那根最后画）
+    const idle = pieces.filter((p) => !p.placed && p !== dragP);
+    idle.forEach((p) => {
+      const [x1, y1, x2, y2] = pieceEnds(p);
+      strokeBamboo(c, x1, y1, x2, y2, 0.9);
+    });
+    if (dragP) {
+      const p = dragP;
+      const [x1, y1, x2, y2] = pieceEnds(p);
+      c.save();
+      c.shadowColor = "rgba(0,0,0,.6)";
+      c.shadowBlur = 14;
+      c.shadowOffsetY = 6;
+      strokeBamboo(c, x1, y1, x2, y2, 1);
+      c.restore();
+    }
+  }
+
+  function placePiece(p) {
+    p.placed = true;
+    p.x = p.tx;
+    p.y = p.ty;
+    p.rot = p.trot;
+    ShiYi.AudioKit.pluck(520, 0.16, 0.08);
+    const left = pieces.filter((q) => !q.placed).length;
+    if (left === 0) {
+      bindT = 0.001;
+      frameTip.textContent = "绑扎中…";
+    } else {
+      frameTip.textContent = `还差 ${left} 根`;
+    }
+  }
+
+  cvF.addEventListener("pointerdown", (e) => {
+    if (frameDone) return;
+    const pt = local(cvF, e, FW, FH);
+    // 从最上面那根开始找
+    let hit = null;
+    for (let i = pieces.length - 1; i >= 0; i--) {
+      const p = pieces[i];
+      if (p.placed) continue;
+      const [x1, y1, x2, y2] = pieceEnds(p);
+      if (distToSeg(pt.x, pt.y, x1, y1, x2, y2) < 34) { hit = p; break; }
+    }
+    if (!hit) return;
+    dragP = hit;
+    dragOff = { x: hit.x - pt.x, y: hit.y - pt.y };
+    dragStart = { x: pt.x, y: pt.y };
+    dragMoved = 0;
+    cvF.setPointerCapture(e.pointerId);
+    cvF.classList.add("grabbing");
+  });
+
+  cvF.addEventListener("pointermove", (e) => {
+    if (!dragP) return;
+    const pt = local(cvF, e, FW, FH);
+    dragMoved = Math.max(dragMoved, Math.hypot(pt.x - dragStart.x, pt.y - dragStart.y));
+    dragP.x = pt.x + dragOff.x;
+    dragP.y = pt.y + dragOff.y;
+    // 靠近目标就轻微吸附
+    const d = Math.hypot(dragP.x - dragP.tx, dragP.y - dragP.ty);
+    if (d < 90) {
+      dragP.x += (dragP.tx - dragP.x) * 0.22;
+      dragP.y += (dragP.ty - dragP.y) * 0.22;
+    }
+  });
+
+  function frameUp(e) {
+    if (!dragP) return;
+    const p = dragP;
+    dragP = null;
+    cvF.classList.remove("grabbing");
+    // 只是点了一下：直接归位，手机上不用死拖
+    if (dragMoved < 14 || Math.hypot(p.x - p.tx, p.y - p.ty) < 115) {
+      placePiece(p);
+      return;
+    }
+    // 没对上，放回竹堆
+    const idx = pieces.indexOf(p);
+    p.x = 200;
+    p.y = 512 + idx * 58;
+    p.rot = 0;
+    frameTip.textContent = "没对上，再拖一次（也可以直接点它）";
+  }
+  cvF.addEventListener("pointerup", frameUp);
+  cvF.addEventListener("pointercancel", frameUp);
+
+  /* ============================================================
+     ② 糊纸
+     ============================================================ */
+  const PW = 900, PH = 660;
+  const cvP = $("#cvPaste"), ctxP = setup(cvP, PW, PH);
+  const pasteBar = $("#pasteBar"), pastePct = $("#pastePct");
+
+  const pasteCv = document.createElement("canvas");
+  pasteCv.width = PW * dpr; pasteCv.height = PH * dpr;
+  const pctx = pasteCv.getContext("2d");
+  pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const GRID = 13;
+  const cellDone = new Set();
+  let pasteCov = 0, pasteDrawn = false, paperT = 0, pasteDone = false;
+  let brushing = false;
+
+  function cellIndex(x, y) {
+    const bx = KX - PAD.x, by = KY - PAD.top;
+    const cx = Math.floor(((x - bx) / KW) * GRID);
+    const cy = Math.floor(((y - by) / (PAD.top + PAD.bot)) * GRID);
+    if (cx < 0 || cy < 0 || cx >= GRID || cy >= GRID) return -1;
+    return cy * GRID + cx;
+  }
+  function inKite(x, y) {
+    const top = KY - PAD.top, bot = KY + PAD.bot;
+    if (x < KX - PAD.x || x > KX + PAD.x || y < top || y > bot) return false;
+    const dx = Math.abs(x - KX) / PAD.x;
+    const relY = (y - top) / (bot - top);
+    const widthAt = relY < 0.36
+      ? 0.32 + (relY / 0.36) * 0.68
+      : 1 - Math.max(0, (relY - 0.55) / 0.45) * 0.62;
+    return dx <= widthAt;
+  }
+
+  function paintPaste(pt) {
+    const r = 34;
+    for (let i = 0; i < 2; i++) {
+      const ox = pt.x + (Math.random() - 0.5) * 12;
+      const oy = pt.y + (Math.random() - 0.5) * 12;
+      const rr = r * (0.72 + Math.random() * 0.4);
+      const g = pctx.createRadialGradient(ox, oy, 1, ox, oy, rr);
+      g.addColorStop(0, "rgba(250,245,231,.24)");
+      g.addColorStop(0.55, "rgba(244,237,218,.15)");
+      g.addColorStop(1, "rgba(240,232,210,0)");
+      pctx.fillStyle = g;
+      pctx.beginPath();
+      pctx.arc(ox, oy, rr, 0, Math.PI * 2);
+      pctx.fill();
+    }
+
+    if (inKite(pt.x, pt.y)) {
+      const idx = cellIndex(pt.x, pt.y);
+      if (idx >= 0) cellDone.add(idx);
+    }
+    const total = kiteCells().length;
+    pasteCov = cellDone.size / total;
+    pasteBar.style.width = Math.min(100, pasteCov / 0.62 * 100) + "%";
+    pastePct.textContent = Math.round(pasteCov * 100) + "%";
+    pasteDrawn = true;
+    syncPasteBtn();
+  }
+
+  function syncPasteBtn() {
+    if (step !== 1 || pasteDone) return;
+    if (pasteCov >= 0.62) {
+      if (btnGo.disabled) {
+        setBtn("覆纸", () => coverPaper(), false);
+        hint("浆糊够了 · 把纸蒙上去", "");
+        ShiYi.AudioKit.pluck(360, 0.3, 0.07);
+      }
+    } else {
+      setBtn("还要再刷一点", null, true);
+    }
+  }
+
+  let _cells = null;
+  function kiteCells() {
+    if (_cells) return _cells;
+    const out = [];
+    const top = KY - PAD.top, bot = KY + PAD.bot;
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const x = KX - PAD.x + (c + 0.5) * (KW / GRID);
+        const y = top + (r + 0.5) * ((bot - top) / GRID);
+        const dx = Math.abs(x - KX) / PAD.x;
+        const relY = (y - top) / (bot - top);
+        const widthAt = relY < 0.36 ? 0.32 + (relY / 0.36) * 0.68 : 1 - Math.max(0, (relY - 0.55) / 0.45) * 0.62;
+        if (dx <= widthAt * 0.94) out.push(r * GRID + c);
+      }
+    }
+    _cells = out;
+    return out;
+  }
+
+  function drawPaste() {
+    const c = ctxP;
+    c.clearRect(0, 0, PW, PH);
+
+    const bg = c.createLinearGradient(0, 0, 0, PH);
+    bg.addColorStop(0, "#241a12");
+    bg.addColorStop(1, "#160f0a");
+    c.fillStyle = bg;
+    c.fillRect(0, 0, PW, PH);
+
+    // 骨架
+    c.save();
+    c.translate(KX, KY);
+    kitePath(c, KW, KH);
+    c.fillStyle = "rgba(0,0,0,.22)";
+    c.fill();
+    c.restore();
+    BAMBOO.forEach((b) => {
+      const dx = Math.cos(b.trot) * b.len / 2, dy = Math.sin(b.trot) * b.len / 2;
+      strokeBamboo(c, b.tx - dx, b.ty - dy, b.tx + dx, b.ty + dy, 1);
+    });
+
+    // 浆糊层（只留在纸面里）
+    c.save();
+    c.translate(KX, KY);
+    kitePath(c, KW, KH);
+    c.clip();
+    c.translate(-KX, -KY);
+    c.globalAlpha = 0.95;
+    c.drawImage(pasteCv, 0, 0, PW, PH);
+    c.restore();
+
+    // 蒙上的纸
+    if (paperT > 0) {
+      c.save();
+      c.translate(KX, KY);
+      kitePath(c, KW, KH);
+      c.clip();
+      c.translate(-KX, -KY);
+      const bot = KY + PAD.bot, top = KY - PAD.top;
+      const y = bot - (bot - top) * paperT;
+      const g = c.createLinearGradient(0, top, 0, bot);
+      g.addColorStop(0, "#f6efdd");
+      g.addColorStop(1, "#e6d9bd");
+      c.fillStyle = g;
+      c.fillRect(KX - PAD.x, y, KW, bot - y + 4);
+      // 纸边
+      c.strokeStyle = "rgba(120,100,70,.45)";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(KX - PAD.x, y);
+      c.lineTo(KX + PAD.x, y);
+      c.stroke();
+      c.restore();
+
+      // 覆纸后透出的竹条
+      if (paperT >= 0.999) {
+        BAMBOO.forEach((b) => {
+          const dx = Math.cos(b.trot) * b.len / 2, dy = Math.sin(b.trot) * b.len / 2;
+          c.save();
+          c.globalAlpha = 0.28;
+          strokeBamboo(c, b.tx - dx, b.ty - dy, b.tx + dx, b.ty + dy, 1);
+          c.restore();
+        });
+        c.save();
+        c.translate(KX, KY);
+        kitePath(c, KW, KH);
+        c.strokeStyle = "rgba(40,26,14,.8)";
+        c.lineWidth = 2;
+        c.stroke();
+        c.restore();
+      }
+    }
+  }
+
+  function brushAt(e) {
+    const pt = local(cvP, e, PW, PH);
+    paintPaste(pt);
+  }
+  cvP.addEventListener("pointerdown", (e) => {
+    if (pasteDone) return;
+    brushing = true;
+    cvP.setPointerCapture(e.pointerId);
+    brushAt(e);
+    ShiYi.AudioKit.noise(0.1, 0.05);
+  });
+  cvP.addEventListener("pointermove", (e) => {
+    if (!brushing || pasteDone) return;
+    brushAt(e);
+  });
+  cvP.addEventListener("pointerup", () => { brushing = false; });
+  cvP.addEventListener("pointercancel", () => { brushing = false; });
+
+  /* ============================================================
+     ③ 绘面
+     ============================================================ */
+  const DW = 900, DH = 660;
+  const cvD = $("#cvPaint"), ctxD = setup(cvD, DW, DH);
+  const toolsEl = $("#tools");
+
+  const paintCv = document.createElement("canvas");
+  paintCv.width = DW * dpr; paintCv.height = DH * dpr;
+  const dctx = paintCv.getContext("2d");
+  dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dctx.lineCap = "round";
+  dctx.lineJoin = "round";
+
+  const COLORS = ["#b8341f", "#d99422", "#2c6d86", "#1b1712", "#f2ead8"];
+  const SIZES = [5, 13, 26];
+  const D = { color: COLORS[0], size: SIZES[1], sym: true };
+  const strokes = [];
+  let cur = null;
+
+  function buildTools() {
+    COLORS.forEach((col, i) => {
+      const b = document.createElement("div");
+      b.className = "sw" + (i === 0 ? " on" : "");
+      b.style.background = col;
+      b.dataset.col = col;
+      b.addEventListener("click", () => {
+        D.color = col;
+        document.querySelectorAll(".sw").forEach((x) => x.classList.toggle("on", x === b));
+      });
+      toolsEl.appendChild(b);
+    });
+
+    const sep = document.createElement("span");
+    sep.className = "sep";
+    toolsEl.appendChild(sep);
+
+    SIZES.forEach((s, i) => {
+      const b = document.createElement("button");
+      b.className = "tbtn" + (i === 1 ? " on" : "");
+      b.textContent = ["细", "中", "粗"][i];
+      b.addEventListener("click", () => {
+        D.size = s;
+        toolsEl.querySelectorAll(".tbtn[data-sz]").forEach((x) => x.classList.toggle("on", x === b));
+      });
+      b.dataset.sz = s;
+      toolsEl.appendChild(b);
+    });
+
+    const sep2 = document.createElement("span");
+    sep2.className = "sep";
+    toolsEl.appendChild(sep2);
+
+    const sym = document.createElement("button");
+    sym.className = "tbtn on";
+    sym.textContent = "左右对称";
+    sym.addEventListener("click", () => {
+      D.sym = !D.sym;
+      sym.classList.toggle("on", D.sym);
+    });
+    toolsEl.appendChild(sym);
+
+    const undo = document.createElement("button");
+    undo.className = "tbtn";
+    undo.textContent = "撤销";
+    undo.addEventListener("click", () => {
+      if (!strokes.length) return;
+      strokes.pop();
+      redrawPaint();
+    });
+    toolsEl.appendChild(undo);
+
+    const clr = document.createElement("button");
+    clr.className = "tbtn";
+    clr.textContent = "清空";
+    clr.addEventListener("click", () => {
+      strokes.length = 0;
+      redrawPaint();
+    });
+    toolsEl.appendChild(clr);
+  }
+
+  function redrawPaint() {
+    dctx.clearRect(0, 0, DW, DH);
+    strokes.forEach((s) => drawStroke(s));
+  }
+
+  function drawStroke(s) {
+    if (s.pts.length < 2) {
+      dctx.beginPath();
+      dctx.fillStyle = s.color;
+      dctx.arc(s.pts[0][0], s.pts[0][1], s.size / 2, 0, Math.PI * 2);
+      dctx.fill();
+      if (s.sym) {
+        dctx.beginPath();
+        dctx.arc(2 * KX - s.pts[0][0], s.pts[0][1], s.size / 2, 0, Math.PI * 2);
+        dctx.fill();
+      }
+      return;
+    }
+    const pts = s.pts;
+    const draw = (mirror) => {
+      dctx.beginPath();
+      dctx.strokeStyle = s.color;
+      dctx.lineWidth = s.size;
+      for (let i = 1; i < pts.length; i++) {
+        const x0 = mirror ? 2 * KX - pts[i - 1][0] : pts[i - 1][0];
+        const x1 = mirror ? 2 * KX - pts[i][0] : pts[i][0];
+        dctx.beginPath();
+        dctx.moveTo(x0, pts[i - 1][1]);
+        dctx.lineTo(x1, pts[i][1]);
+        dctx.stroke();
+      }
+    };
+    draw(false);
+    if (s.sym) draw(true);
+  }
+
+  function drawPaintPane() {
+    const c = ctxD;
+    c.clearRect(0, 0, DW, DH);
+
+    const bg = c.createLinearGradient(0, 0, 0, DH);
+    bg.addColorStop(0, "#241a12");
+    bg.addColorStop(1, "#160f0a");
+    c.fillStyle = bg;
+    c.fillRect(0, 0, DW, DH);
+
+    // 纸面
+    c.save();
+    c.translate(KX, KY);
+    kitePath(c, KW, KH);
+    c.save();
+    paperFill(c, KW, KH);
+    c.restore();
+    c.restore();
+
+    // 竹条（隔着纸）
+    BAMBOO.forEach((b) => {
+      const dx = Math.cos(b.trot) * b.len / 2, dy = Math.sin(b.trot) * b.len / 2;
+      c.save();
+      c.globalAlpha = 0.16;
+      strokeBamboo(c, b.tx - dx, b.ty - dy, b.tx + dx, b.ty + dy, 1);
+      c.restore();
+    });
+
+    // 中轴虚线（对称参考）
+    c.save();
+    c.setLineDash([5, 9]);
+    c.strokeStyle = "rgba(120,96,64,.34)";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(KX, KY - PAD.top);
+    c.lineTo(KX, KY + PAD.bot);
+    c.stroke();
+    c.restore();
+
+    // 玩家的画
+    c.save();
+    c.translate(KX, KY);
+    kitePath(c, KW, KH);
+    c.clip();
+    c.translate(-KX, -KY);
+    c.drawImage(paintCv, 0, 0, DW, DH);
+    c.restore();
+
+    // 轮廓
+    c.save();
+    c.translate(KX, KY);
+    kitePath(c, KW, KH);
+    c.strokeStyle = "rgba(44,28,16,.85)";
+    c.lineWidth = 2.2;
+    c.stroke();
+    c.restore();
+  }
+
+  function paintAt(e) {
+    const pt = local(cvD, e, DW, DH);
+    // 限制在风筝里画
+    if (!inKite(pt.x, pt.y)) {
+      // 允许出界但不留痕：仍然按点走，画完裁掉
+    }
+    if (!cur) {
+      cur = { color: D.color, size: D.size, sym: D.sym, pts: [[pt.x, pt.y]] };
+      strokes.push(cur);
+      drawStroke({ color: D.color, size: D.size, sym: D.sym, pts: [[pt.x, pt.y]] });
+      return;
+    }
+    const last = cur.pts[cur.pts.length - 1];
+    if (Math.hypot(pt.x - last[0], pt.y - last[1]) < 1.6) return;
+    cur.pts.push([pt.x, pt.y]);
+    const seg = { color: cur.color, size: cur.size, sym: cur.sym, pts: [last, [pt.x, pt.y]] };
+    drawStroke(seg);
+  }
+
+  cvD.addEventListener("pointerdown", (e) => {
+    const pt = local(cvD, e, DW, DH);
+    if (!inKite(pt.x, pt.y)) { hint("在纸面里画 · 外面是桌子", "warn"); return; }
+    cvD.setPointerCapture(e.pointerId);
+    cur = null;
+    paintAt(e);
+  });
+  cvD.addEventListener("pointermove", (e) => {
+    if (!cur) return;
+    paintAt(e);
+  });
+  function paintUp() {
+    cur = null;
+    if (strokes.length && strokes.length % 3 === 0) ShiYi.AudioKit.pluck(660, 0.12, 0.04);
+  }
+  cvD.addEventListener("pointerup", paintUp);
+  cvD.addEventListener("pointercancel", paintUp);
+
+  /* ============================================================
+     ④ 拴线
+     ============================================================ */
+  const TW = 900, TH = 660;
+  const cvT = $("#cvTow"), ctxT = setup(cvT, TW, TH);
+  const towTip = $("#towTip");
+  const TOW = { t: 0.86, dragging: false, good: false };
+  const TOW_BAND = [0.30, 0.62];
+
+  const ringY = (t) => KY - KH * 0.30 + t * KH * 0.52;
+
+  function drawTow() {
+    const c = ctxT;
+    c.clearRect(0, 0, TW, TH);
+    const bg = c.createLinearGradient(0, 0, 0, TH);
+    bg.addColorStop(0, "#241a12");
+    bg.addColorStop(1, "#160f0a");
+    c.fillStyle = bg;
+    c.fillRect(0, 0, TW, TH);
+
+    // 风筝正面
+    c.save();
+    c.translate(KX, KY);
+    kitePath(c, KW, KH);
+    c.save();
+    paperFill(c, KW, KH);
+    c.restore();
+    c.restore();
+
+    BAMBOO.forEach((b) => {
+      const dx = Math.cos(b.trot) * b.len / 2, dy = Math.sin(b.trot) * b.len / 2;
+      c.save();
+      c.globalAlpha = 0.2;
+      strokeBamboo(c, b.tx - dx, b.ty - dy, b.tx + dx, b.ty + dy, 1);
+      c.restore();
+    });
+
+    c.save();
+    c.translate(KX, KY);
+    kitePath(c, KW, KH);
+    c.clip();
+    c.translate(-KX, -KY);
+    c.drawImage(paintCv, 0, 0, TW, TH);
+    c.restore();
+
+    c.save();
+    c.translate(KX, KY);
+    kitePath(c, KW, KH);
+    c.strokeStyle = "rgba(44,28,16,.85)";
+    c.lineWidth = 2.2;
+    c.stroke();
+    c.restore();
+
+    // 右侧的提线刻度：上 / 合适 / 下
+    const barX = KX + PAD.x + 46;
+    const yA = ringY(0), yB = ringY(1);
+    const gy1 = ringY(TOW_BAND[0]), gy2 = ringY(TOW_BAND[1]);
+    c.save();
+    c.lineCap = "butt";
+    // 上段（低头）
+    c.strokeStyle = "rgba(200,120,90,.35)";
+    c.lineWidth = 7;
+    c.beginPath(); c.moveTo(barX, yA); c.lineTo(barX, gy1); c.stroke();
+    // 合适
+    c.strokeStyle = "rgba(118,192,118,.85)";
+    c.lineWidth = 7;
+    c.beginPath(); c.moveTo(barX, gy1); c.lineTo(barX, gy2); c.stroke();
+    // 下段（仰头）
+    c.strokeStyle = "rgba(200,120,90,.35)";
+    c.lineWidth = 7;
+    c.beginPath(); c.moveTo(barX, gy2); c.lineTo(barX, yB); c.stroke();
+
+    // 引线 + 标注
+    c.font = "12px " + FONT;
+    c.textAlign = "left";
+    c.strokeStyle = "rgba(242,233,216,.22)";
+    c.lineWidth = 1;
+    c.beginPath(); c.moveTo(barX + 5, (yA + gy1) / 2); c.lineTo(barX + 22, (yA + gy1) / 2); c.stroke();
+    c.beginPath(); c.moveTo(barX + 5, (gy1 + gy2) / 2); c.lineTo(barX + 22, (gy1 + gy2) / 2); c.stroke();
+    c.beginPath(); c.moveTo(barX + 5, (gy2 + yB) / 2); c.lineTo(barX + 22, (gy2 + yB) / 2); c.stroke();
+
+    c.fillStyle = "rgba(226,150,120,.7)";
+    c.fillText("太靠上 · 低头扎地", barX + 27, (yA + gy1) / 2 + 4);
+    c.fillStyle = "rgba(150,220,145,.95)";
+    c.fillText("合适", barX + 27, (gy1 + gy2) / 2 + 4);
+    c.fillStyle = "rgba(226,150,120,.7)";
+    c.fillText("太靠下 · 仰头打转", barX + 27, (gy2 + yB) / 2 + 4);
+
+    // 当前所在位置的小箭头
+    const cy = ringY(TOW.t);
+    c.fillStyle = TOW.good ? "rgba(150,220,145,.95)" : "rgba(232,200,106,.9)";
+    c.beginPath();
+    c.moveTo(barX - 6, cy);
+    c.lineTo(barX - 15, cy - 5);
+    c.lineTo(barX - 15, cy + 5);
+    c.closePath();
+    c.fill();
+    c.restore();
+
+    // 提线 + 环
+    const ry = ringY(TOW.t);
+    c.save();
+    c.strokeStyle = "rgba(240,238,228,.4)";
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(KX, ry);
+    c.quadraticCurveTo(KX + 120, ry + 130, KX + 210, TH - 60);
+    c.stroke();
+    c.restore();
+
+    c.save();
+    c.beginPath();
+    c.arc(KX, ry, 17, 0, Math.PI * 2);
+    c.fillStyle = TOW.dragging ? "rgba(232,200,106,.95)" : "rgba(232,200,106,.62)";
+    c.fill();
+    c.strokeStyle = TOW.dragging ? "#fff6dc" : "rgba(255,246,220,.72)";
+    c.lineWidth = 2;
+    c.stroke();
+    c.beginPath();
+    c.arc(KX, ry, 4.2, 0, Math.PI * 2);
+    c.fillStyle = "rgba(60,30,10,.7)";
+    c.fill();
+    c.restore();
+
+    // 迎角读数
+    const alpha = 34 - 40 * TOW.t;
+    c.save();
+    c.font = "12px " + FONT;
+    c.fillStyle = "rgba(242,233,216,.42)";
+    c.textAlign = "left";
+    c.fillText("迎角", 46, 60);
+    c.font = "600 22px " + FONT;
+    c.fillStyle = TOW.good ? "#9fd89a" : "rgba(242,233,216,.85)";
+    c.fillText(alpha.toFixed(0) + "°", 90, 62);
+    c.font = "11.5px " + FONT;
+    c.fillStyle = "rgba(242,233,216,.32)";
+    c.fillText("10°–21° 之间风才托得住", 46, 86);
+    c.restore();
+  }
+
+  cvT.addEventListener("pointerdown", (e) => {
+    const pt = local(cvT, e, TW, TH);
+    if (Math.hypot(pt.x - KX, pt.y - ringY(TOW.t)) > 60) return;
+    TOW.dragging = true;
+    cvT.setPointerCapture(e.pointerId);
+    ShiYi.AudioKit.pluck(420, 0.2, 0.07);
+  });
+  cvT.addEventListener("pointermove", (e) => {
+    if (!TOW.dragging) return;
+    const pt = local(cvT, e, TW, TH);
+    const y0 = KY - KH * 0.30;
+    TOW.t = Math.max(0, Math.min(1, (pt.y - y0) / (KH * 0.52)));
+    checkTow();
+  });
+  function towUp() {
+    TOW.dragging = false;
+    checkTow(true);
+  }
+  cvT.addEventListener("pointerup", towUp);
+  cvT.addEventListener("pointercancel", towUp);
+
+  function checkTow(final) {
+    const inBand = TOW.t >= TOW_BAND[0] && TOW.t <= TOW_BAND[1];
+    TOW.good = inBand;
+    if (inBand) {
+      towTip.textContent = final ? "就拴这儿 · 迎角对了" : "迎角对了，松手就是这儿";
+      towTip.className = "hint";
+    } else if (TOW.t < TOW_BAND[0]) {
+      towTip.textContent = "太靠上了 · 一起飞就低头扎地";
+      towTip.className = "hint bad";
+    } else {
+      towTip.textContent = "太靠下了 · 风一压它就仰头打转";
+      towTip.className = "hint bad";
+    }
+    if (step === 3) {
+      setBtn(inBand ? "去放飞" : "提线位置还不对", () => {
+        if (TOW.good) enterStep(4);
+      }, !inBand);
+    }
+  }
+
+  /* ============================================================
+     ⑤ 放飞
+     ============================================================ */
+  const VW = 1000, VH = 640;
+  const cvV = $("#cvFly"), ctxV = setup(cvV, VW, VH);
+
+  const KITE_W = 200, KITE_H = 230;
+
+  const F = {
+    T: 0,
+    h: 0.06,
+    vy: 0,
+    pull: 0,
+    wind: 5.2,
+    alpha: 0,
+    lift: 0,
+    stallT: 0,
+    tumbling: 0,
+    holding: false,
+    holdDur: 0,
+    holdHigh: 0,
+    won: false,
+    landedT: 0,
+    ground: 0,
+  };
+  window.__kite = F;
+
+  function liftCoef(a) {
+    if (a <= 0) return 0.03;
+    if (a < 8) return 0.06 + (a / 8) * 0.72;
+    if (a < 16) return 0.78 + ((a - 8) / 8) * 0.37;
+    if (a < 22) return 1.15 - ((a - 16) / 6) * 0.2;
+    if (a < 26) return 0.95 - ((a - 22) / 4) * 0.6;
+    if (a < 30) return 0.35 - ((a - 26) / 4) * 0.25;
+    return 0.08;
+  }
+
+  const clouds = Array.from({ length: 8 }, () => ({
+    x: Math.random() * VW,
+    y: 30 + Math.random() * 300,
+    s: 0.5 + Math.random() * 1.2,
+    v: 5 + Math.random() * 9,
+  }));
+  const gusts = Array.from({ length: 34 }, () => ({
+    x: Math.random() * VW,
+    y: Math.random() * VH,
+    len: 12 + Math.random() * 40,
+    a: 0.04 + Math.random() * 0.12,
+  }));
+
+  function kitePos() {
+    // 高度越高越靠上，左右轻微摆
+    const y = (VH - 150) - F.h * 340;
+    const x = 470 + Math.sin(F.T * 0.7) * (10 + F.wind * 1.6) + Math.sin(F.T * 1.9) * 4;
+    return { x, y, rot: -F.alpha * 0.012 + Math.sin(F.T * 1.3) * 0.02 };
+  }
+
+  function drawSky() {
+    const c = ctxV;
+    const g = c.createLinearGradient(0, 0, 0, VH);
+    const h = Math.min(1, F.h);
+    g.addColorStop(0, `hsl(212, 46%, ${11 + h * 13}%)`);
+    g.addColorStop(0.45, `hsl(206, 40%, ${17 + h * 17}%)`);
+    g.addColorStop(1, `hsl(198, 32%, ${30 + h * 20}%)`);
+    c.fillStyle = g;
+    c.fillRect(0, 0, VW, VH);
+
+    // 远处云带（随高度上移）
+    c.save();
+    c.globalAlpha = 0.5 * h;
+    for (let i = 0; i < 4; i++) {
+      const y = 120 + i * 90 - h * 60;
+      c.fillStyle = "rgba(226,236,246,.06)";
+      c.beginPath();
+      c.ellipse(VW * (0.2 + i * 0.22), y, 260, 26, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+
+    // 地面
+    const gr = c.createLinearGradient(0, VH - 110, 0, VH);
+    gr.addColorStop(0, "rgba(30,24,16,0)");
+    gr.addColorStop(1, "rgba(24,18,12,.9)");
+    c.fillStyle = gr;
+    c.fillRect(0, VH - 110, VW, 110);
+  }
+
+  /* 远景：日头、远山、村树剪影 */
+  function drawFar() {
+    const c = ctxV;
+    const h = Math.min(1, F.h);
+
+    // 日头（越高越暗一点，像天色晚了）
+    const sx = 806, sy = 132;
+    const g = c.createRadialGradient(sx, sy, 4, sx, sy, 120);
+    g.addColorStop(0, `rgba(248,226,170,${0.5 - h * 0.18})`);
+    g.addColorStop(0.4, `rgba(240,190,120,${0.16 - h * 0.06})`);
+    g.addColorStop(1, "rgba(240,190,120,0)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(sx, sy, 120, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = `rgba(250,234,196,${0.45 - h * 0.12})`;
+    c.beginPath();
+    c.arc(sx, sy, 20, 0, Math.PI * 2);
+    c.fill();
+
+    // 远山
+    const base = VH - 58;
+    c.save();
+    c.fillStyle = `rgba(24,32,36,${0.55 - h * 0.18})`;
+    c.beginPath();
+    c.moveTo(-20, base);
+    c.quadraticCurveTo(120, base - 74, 250, base - 12);
+    c.quadraticCurveTo(360, base - 96, 470, base - 20);
+    c.quadraticCurveTo(600, base - 110, 720, base - 28);
+    c.quadraticCurveTo(860, base - 70, 1020, base - 6);
+    c.lineTo(1020, VH);
+    c.lineTo(-20, VH);
+    c.closePath();
+    c.fill();
+
+    // 村树 / 屋顶
+    c.fillStyle = `rgba(12,10,8,${0.9 - h * 0.08})`;
+    const houses = [[60, 18], [92, 26], [900, 22], [936, 30]];
+    houses.forEach(([x, w]) => {
+      c.beginPath();
+      c.moveTo(x, base + 2);
+      c.lineTo(x, base - w * 0.6);
+      c.lineTo(x + w * 0.5, base - w);
+      c.lineTo(x + w, base - w * 0.6);
+      c.lineTo(x + w, base + 2);
+      c.closePath();
+      c.fill();
+    });
+    // 两棵树
+    [30, 850].forEach((x) => {
+      c.beginPath();
+      c.ellipse(x, base - 26, 16, 30, 0, 0, Math.PI * 2);
+      c.fill();
+    });
+    c.restore();
+  }
+
+  function drawClouds(dt) {
+    const c = ctxV;
+    clouds.forEach((cl) => {
+      cl.x += cl.v * (F.wind / 5.2) * dt * 0.6;
+      if (cl.x > VW + 240) cl.x = -240;
+      const r = 44 * cl.s;
+      const g = c.createRadialGradient(cl.x, cl.y, 2, cl.x, cl.y, r * 1.6);
+      g.addColorStop(0, "rgba(226,236,246,.17)");
+      g.addColorStop(0.6, "rgba(200,216,232,.07)");
+      g.addColorStop(1, "rgba(200,216,232,0)");
+      c.fillStyle = g;
+      c.beginPath();
+      c.ellipse(cl.x, cl.y, r * 1.9, r * 0.72, 0, 0, Math.PI * 2);
+      c.fill();
+    });
+  }
+
+  function drawGusts(dt) {
+    const c = ctxV;
+    c.save();
+    c.lineCap = "round";
+    gusts.forEach((g) => {
+      g.x += (6 + F.wind * 2.4) * 8 * dt;
+      if (g.x > VW + 60) { g.x = -60; g.y = Math.random() * VH; }
+      c.strokeStyle = `rgba(200,224,240,${g.a * (0.6 + F.wind / 16)})`;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(g.x, g.y);
+      c.lineTo(g.x + g.len, g.y + 1.5);
+      c.stroke();
+    });
+    c.restore();
+  }
+
+  /* 放线的人 */
+  function drawFlyer() {
+    const c = ctxV;
+    const x = 782, y = VH - 56;
+    c.save();
+    c.fillStyle = "rgba(14,10,7,.92)";
+    c.beginPath();
+    c.arc(x, y - 52, 9, 0, Math.PI * 2);   // 头
+    c.fill();
+    c.beginPath();                          // 身
+    c.moveTo(x - 9, y - 42);
+    c.quadraticCurveTo(x - 13, y - 18, x - 8, y);
+    c.lineTo(x + 8, y);
+    c.quadraticCurveTo(x + 13, y - 20, x + 9, y - 42);
+    c.closePath();
+    c.fill();
+    // 手臂
+    c.strokeStyle = "rgba(14,10,7,.92)";
+    c.lineWidth = 5;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(x + 6, y - 38);
+    c.lineTo(x + 26, y - 30);
+    c.stroke();
+    // 线轮
+    c.beginPath();
+    c.arc(x + 30, y - 28, 7, 0, Math.PI * 2);
+    c.fillStyle = "rgba(201,162,39,.5)";
+    c.fill();
+    c.restore();
+  }
+
+  function drawKite() {
+    const c = ctxV;
+    const p = kitePos();
+    const w = KITE_W, h = KITE_H;
+
+    // 线：松 → 垂，紧 → 直
+    const flyerX = 812, flyerY = VH - 84;
+    const sag = 60 * (1 - F.pull * 0.85) + 8;
+    c.save();
+    c.strokeStyle = `rgba(240,238,228,${0.28 + F.pull * 0.3})`;
+    c.lineWidth = 1.1 + F.pull * 0.6;
+    c.beginPath();
+    c.moveTo(p.x, p.y + h * 0.05);
+    c.quadraticCurveTo((p.x + flyerX) / 2, (p.y + flyerY) / 2 + sag, flyerX, flyerY);
+    c.stroke();
+    c.restore();
+
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(p.rot);
+
+    // 影子
+    c.save();
+    c.shadowColor = "rgba(0,0,0,.45)";
+    c.shadowBlur = 24;
+    c.shadowOffsetX = 9;
+    c.shadowOffsetY = 11;
+    kitePath(c, w, h);
+    c.fillStyle = "#b8381f";
+    c.fill();
+    c.restore();
+
+    // 纸面 + 玩家画的图案
+    kitePath(c, w, h);
+    c.save();
+    paperFill(c, w, h);
+    c.restore();
+
+    c.save();
+    kitePath(c, w, h);
+    c.clip();
+    c.drawImage(
+      paintCv,
+      (KX - PAD.x) * dpr, (KY - PAD.top) * dpr, KW * dpr, (PAD.top + PAD.bot) * dpr,
+      -w / 2, -h * 0.44, w, (PAD.top + PAD.bot) / KH * h
+    );
+    // 骨架
+    c.globalAlpha = 0.16;
+    c.strokeStyle = "#2a1a0c";
+    c.lineWidth = 1.4;
+    BAMBOO.forEach((b) => {
+      const x1 = ((b.tx - Math.cos(b.trot) * b.len / 2) - KX) / KW * w;
+      const y1 = ((b.ty - Math.sin(b.trot) * b.len / 2) - KY) / KH * h;
+      const x2 = ((b.tx + Math.cos(b.trot) * b.len / 2) - KX) / KW * w;
+      const y2 = ((b.ty + Math.sin(b.trot) * b.len / 2) - KY) / KH * h;
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.stroke();
+    });
+    c.restore();
+
+    // 轮廓
+    kitePath(c, w, h);
+    c.strokeStyle = "rgba(26,14,8,.8)";
+    c.lineWidth = 2;
+    c.stroke();
+
+    // 尾巴
+    const sway = Math.sin(F.T * 3.1) * (3 + F.wind * 0.9);
+    [-1, 1].forEach((s) => {
+      c.save();
+      c.strokeStyle = COLORS[0];
+      c.lineWidth = 5;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(s * w * 0.1, h * 0.31);
+      c.quadraticCurveTo(s * w * 0.2 + sway, h * 0.46, s * w * 0.14 + sway * 1.6, h * 0.62);
+      c.stroke();
+      c.restore();
+    });
+
+    // 提线环
+    const ry = -h * 0.30 + TOW.t * h * 0.52;
+    c.beginPath();
+    c.arc(0, ry, 4.5, 0, Math.PI * 2);
+    c.fillStyle = "rgba(232,200,106,.85)";
+    c.fill();
+
+    c.restore();
+  }
+
+  const hudEl = $("#hud");
+  const hH = $("#hH"), hW = $("#hW"), hA = $("#hA"), hL = $("#hL");
+  let hudT = 0;
+
+  function syncHud() {
+    hudT += 1;
+    if (hudT % 5) return;
+    hH.textContent = Math.round(Math.min(1, F.h) * 100) + "%";
+    hW.textContent = F.wind.toFixed(1);
+    hA.textContent = F.alpha.toFixed(0) + "°";
+    hL.style.width = Math.max(0, Math.min(100, (F.lift / 1.8) * 100)) + "%";
+    hW.className = F.wind > 6.9 ? "hot" : F.wind < 4.4 ? "cold" : "ok";
+    hA.className = F.alpha > 24 ? "hot" : F.alpha < 9 ? "cold" : "ok";
+  }
+
+  function flyStep(dt) {
+    F.T += dt;
+
+    // 风：大的缓变 + 小的抖动
+    F.wind = 5.6 + 1.45 * Math.sin(F.T * 0.52) + 0.75 * Math.sin(F.T * 1.53 + 1.7);
+
+    // 收线 / 放线
+    F.holdDur = F.holding ? F.holdDur + dt : 0;
+    const target = F.holding ? 1 : 0;
+    const speed = F.holding ? 2.9 : 2.3;
+    F.pull += Math.sign(target - F.pull) * Math.min(speed * dt, Math.abs(target - F.pull));
+
+    // 迎角：收线加大 + 风大再抬
+    F.alpha = 5 + 11 * F.pull + Math.max(0, F.wind - 5.0) * 3.2;
+    const cl = liftCoef(F.alpha);
+    F.lift = cl * F.wind * F.wind * 0.042;
+
+    // 失速：迎角太大扛不住，翻跟头
+    if (F.alpha > 24.3) F.stallT += dt;
+    else F.stallT = Math.max(0, F.stallT - dt * 1.6);
+
+    // 一直死拽不松手，线绷太紧，它也要翻
+    if (F.holdDur > 4.8 && F.pull > 0.85 && F.tumbling <= 0) {
+      F.tumbling = 1.0;
+      F.vy -= 0.28;
+      F.pull = 0;
+      F.holding = false;
+      F.holdDur = 0;
+      ShiYi.AudioKit.noise(0.26, 0.1);
+      hint("死拽不松 · 线绷太紧，它翻了个跟头", "bad");
+    }
+
+    if (F.stallT > 0.85 && F.tumbling <= 0) {
+      F.tumbling = 1.1;
+      F.vy -= 0.5;
+      F.pull = 0;
+      F.holding = false;
+      F.stallT = 0;
+      ShiYi.AudioKit.noise(0.3, 0.12);
+      hint("翻了个跟头 · 风大时要松线", "bad");
+    }
+    F.tumbling = Math.max(0, F.tumbling - dt);
+
+    let acc = (F.lift - 1.0) * 1.6;
+    acc = Math.max(-1.7, Math.min(1.4, acc));
+    F.vy += acc * dt;
+    F.vy *= Math.exp(-2.6 * dt);
+    F.vy = Math.max(-0.85, Math.min(0.72, F.vy));
+    F.h += F.vy * dt * 0.3;
+    F.h = Math.min(1, F.h);
+
+    if (F.h <= 0.012 && F.vy < 0) {
+      F.h = 0.012;
+      F.vy = 0;
+      if (F.landedT <= 0) {
+        F.landedT = 2.4;
+        hint("贴地了 · 等风来再收线", "warn");
+        ShiYi.AudioKit.noise(0.18, 0.08);
+      }
+    }
+    F.landedT = Math.max(0, F.landedT - dt);
+
+    // 通关
+    if (!F.won) {
+      if (F.h > 0.84) {
+        F.holdHigh += dt;
+        if (F.holdHigh > 1.1) {
+          F.won = true;
+          hint("上到云层了 · 这一只，是你自己扎的", "");
+          ShiYi.AudioKit.gong(1.8, 0.26);
+          ShiYi.completeGame("kite", { delay: 900 });
+          setBtn("再放一次", () => { resetFly(); });
+          setAlt("", null);
+        }
+      } else {
+        F.holdHigh = 0;
+      }
+    }
+
+    // 每帧提示
+    if (!F.won) {
+      if (F.tumbling > 0 || F.landedT > 0) { /* 保留翻跟头 / 落地的提示 */ }
+      else if (F.h > 0.84) hint("就快到了 · 再稳一秒", "");
+      else if (F.wind < 4.4) hint(F.holding ? "风太软 · 收线也拖不动" : "风小了 · 等一阵", "warn");
+      else if (F.wind > 6.9) hint(F.holding ? "风太硬 · 快松线，别硬拉" : "风起来了 · 松着也往上走", "warn");
+      else if (F.lift < 0.95) hint(F.holding ? "还差一点劲" : "按住收线，让它迎上风", "");
+      else hint("正往上走 · 稳住", "");
+    }
+
+    drawSky();
+    drawFar();
+    drawClouds(dt);
+    drawGusts(dt);
+    drawFlyer();
+    drawKite();
+    syncHud();
+
+    // 按住提示环
+    const fill = $("#holdFill");
+    if (fill) fill.style.width = (F.pull * 100) + "%";
+  }
+
+  function resetFly() {
+    F.h = 0.06; F.vy = 0; F.pull = 0; F.stallT = 0; F.tumbling = 0; F.holdDur = 0;
+    F.holdHigh = 0; F.won = false; F.landedT = 0;
+    setHoldBtn("按住收线", () => { F.holding = true; }, () => { F.holding = false; });
+    setAlt("", null);
+    hint("按住「收线」让它迎风爬，松一下放线——别一直死拽", "");
+  }
+
+  cvV.addEventListener("pointerdown", (e) => {
+    if (step !== 4 || F.won) return;
+    F.holding = true;
+    cvV.setPointerCapture(e.pointerId);
+  });
+  const flyUp = () => { F.holding = false; };
+  cvV.addEventListener("pointerup", flyUp);
+  cvV.addEventListener("pointercancel", flyUp);
+
+  window.addEventListener("keydown", (e) => {
+    if (step !== 4) return;
+    if (e.code !== "Space" && e.code !== "ArrowUp") return;
+    e.preventDefault();
+    if (!F.won) F.holding = true;
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "Space" || e.code === "ArrowUp") F.holding = false;
+  });
+
+  /* ============================================================
+     流程
+     ============================================================ */
+  function enterStep(n) {
+    step = n;
+    syncRail();
+    if (n === 0) {
+      setBtn(frameDone ? "下一步" : "先把竹条都放上去", () => enterStep(1), !frameDone);
+      setAlt("", null);
+      hint("三根竹条：中脊一根，上下两根横骨", "");
+    }
+    if (n === 1) {
+      setBtn(pasteDone ? "下一步" : "刷满浆糊", () => {
+        if (pasteCov >= 0.62) coverPaper();
+      }, pasteCov < 0.62);
+      setAlt("", null);
+      hint(pasteDone ? "纸已经吃住了竹条" : "按住手指当刷子，把竹条周围刷满浆糊", "");
+    }
+    if (n === 2) {
+      setBtn("下一步", () => enterStep(3), false);
+      setAlt("不画了，就这样", () => enterStep(3));
+      hint("在上面画点什么 · 默认左右对称，像沙燕的脸", "");
+    }
+    if (n === 3) {
+      const ok = TOW.t >= TOW_BAND[0] && TOW.t <= TOW_BAND[1];
+      setBtn(ok ? "去放飞" : "提线位置还不对", () => {
+        if (TOW.good) enterStep(4);
+      }, !ok);
+      setAlt("", null);
+      checkTow(true);
+    }
+    if (n === 4) {
+      hudEl.style.display = "";
+      resetFly();
+    } else {
+      hudEl.style.display = "none";
+    }
+  }
+
+  function coverPaper() {
+    if (pasteDone) return;
+    pasteDone = true;
+    btnGo.disabled = true;
+    setBtn("覆纸中…", null, true);
+    const t0 = performance.now();
+    const tick = () => {
+      paperT = Math.min(1, (performance.now() - t0) / 900);
+      if (paperT < 1) requestAnimationFrame(tick);
+      else {
+        setBtn("下一步", () => enterStep(2), false);
+        hint("纸绷住了 · 下面该上色了", "");
+        ShiYi.AudioKit.pluck(330, 0.5, 0.1);
+      }
+    };
+    requestAnimationFrame(tick);
+    ShiYi.AudioKit.noise(0.35, 0.07);
+  }
+
+  /* 循环：一个驱动，按工序分发 */
+  let lastNow = performance.now();
+
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const dt = Math.min((now - lastNow) / 1000, 0.05);
+    lastNow = now;
+
+    if (step === 0) {
+      if (bindT > 0 && bindT < 1) {
+        bindT = Math.min(1, bindT + dt * 1.15);
+        if (bindT >= 1 && !frameDone) {
+          frameDone = true;
+          frameTip.textContent = "骨架扎好了 · 竹条削得一样薄，翅膀才不偏";
+          setBtn("下一步", () => enterStep(1), false);
+          ShiYi.AudioKit.pluck(440, 0.4, 0.08);
+        }
+      }
+      drawFrame();
+    } else if (step === 1) {
+      drawPaste();
+    } else if (step === 2) {
+      drawPaintPane();
+    } else if (step === 3) {
+      drawTow();
+    } else {
+      flyStep(dt);
+    }
+  }
+
+  /* 启动 */
+  buildRail();
+  buildTools();
+  kiteCells();
+  syncRail();
+  enterStep(0);
+  requestAnimationFrame(tick);
 })();
 </script>
 </body>
