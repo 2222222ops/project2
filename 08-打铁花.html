@@ -1,0 +1,3277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0807">
+<title>确山打铁花 · 一勺星河 | 拾遗</title>
+<style>
+/* ============================================
+   拾遗 · 共用样式
+   ============================================ */
+
+:root {
+  --ink: #100b09;
+  --ink-2: #1a120e;
+  --ink-3: #241a14;
+  --paper: #f2e9d8;
+  --paper-dim: #cdbfa8;
+  --cinnabar: #c8422f;
+  --cinnabar-lt: #e2684f;
+  --gold: #c9a227;
+  --gold-lt: #e8c86a;
+  --jade: #4a7c59;
+  --indigo: #1e3c5e;
+
+  --serif: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC",
+    "Source Han Serif SC", "Noto Sans CJK SC", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: #0b0807;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 80% at 50% -10%, #35211a 0%, transparent 55%),
+    radial-gradient(80% 60% at 90% 100%, #2a1a24 0%, transparent 60%),
+    linear-gradient(170deg, var(--ink) 0%, #15100c 50%, #0b0807 100%);
+  background-attachment: fixed;
+  color: var(--paper);
+  font-family: var(--sans);
+  overflow-x: hidden;
+}
+
+/* 纸纹 / 颗粒 */
+.grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px clamp(16px, 5vw, 56px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(180deg, rgba(16, 11, 9, 0.92), rgba(16, 11, 9, 0.55));
+  border-bottom: 1px solid rgba(201, 162, 39, 0.16);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 0.18em;
+  color: var(--paper);
+}
+
+.brand::before {
+  content: "";
+  width: 3px;
+  height: 20px;
+  background: linear-gradient(180deg, var(--cinnabar), var(--gold));
+  border-radius: 2px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 12px;
+  border: 1px solid rgba(242, 233, 216, 0.18);
+  border-radius: 999px;
+  background: rgba(242, 233, 216, 0.04);
+  color: var(--paper-dim);
+  font-family: var(--sans);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  text-decoration: none;
+  transition: 0.25s ease;
+}
+
+.back:hover {
+  color: var(--paper);
+  border-color: rgba(232, 200, 106, 0.5);
+  background: rgba(232, 200, 106, 0.08);
+  transform: translateX(-2px);
+}
+
+.progress {
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--paper-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress b { color: var(--gold-lt); font-weight: 600; }
+
+/* ---------- 按钮 ---------- */
+.btn {
+  appearance: none;
+  border: 1px solid rgba(201, 162, 39, 0.45);
+  background: linear-gradient(180deg, rgba(201, 162, 39, 0.16), rgba(201, 162, 39, 0.06));
+  color: var(--gold-lt);
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0.16em;
+  padding: 12px 30px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: 0.28s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(201, 162, 39, 0.3), rgba(201, 162, 39, 0.12));
+  border-color: var(--gold);
+  box-shadow: 0 0 24px rgba(201, 162, 39, 0.22);
+  color: #fff3d0;
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn.solid {
+  background: linear-gradient(180deg, var(--cinnabar), #a5321f);
+  border-color: rgba(232, 200, 106, 0.35);
+  color: #fff;
+}
+
+.btn.solid:hover:not(:disabled) {
+  box-shadow: 0 0 28px rgba(200, 66, 47, 0.5);
+  color: #fff;
+}
+
+/* ---------- 通用版式 ---------- */
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 5vw, 56px);
+}
+
+/* ---------- 首页 ---------- */
+.hero {
+  padding: clamp(40px, 8vh, 96px) 0 clamp(28px, 5vh, 52px);
+  text-align: center;
+}
+
+.kicker {
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 22px;
+  opacity: 0.85;
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(32px, 6.4vw, 62px);
+  line-height: 1.24;
+  letter-spacing: 0.06em;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--cinnabar-lt);
+  position: relative;
+  background: linear-gradient(180deg, #f08a6c 0%, #e2684f 42%, #b8402c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.lede {
+  margin-top: 22px;
+  font-size: clamp(13.5px, 1.6vw, 15.5px);
+  line-height: 2;
+  color: var(--paper-dim);
+  letter-spacing: 0.05em;
+}
+
+.lede-sub {
+  margin-top: 6px;
+  font-size: clamp(12px, 1.4vw, 13.5px);
+  line-height: 1.9;
+  color: rgba(242, 233, 216, 0.42);
+  letter-spacing: 0.04em;
+}
+
+/* 网格 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(268px, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  padding-bottom: 80px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 244px;
+  padding: 22px 22px 20px;
+  border: 1px solid rgba(242, 233, 216, 0.1);
+  border-radius: 3px;
+  background:
+    linear-gradient(165deg, rgba(242, 233, 216, 0.055), rgba(242, 233, 216, 0.012));
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  inset: -40% -40% auto auto;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--glow, rgba(200, 66, 47, 0.34)), transparent 68%);
+  filter: blur(26px);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  z-index: -1;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(232, 200, 106, 0.42);
+  box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(232, 200, 106, 0.1);
+}
+
+.card:hover::after { opacity: 1; }
+
+.card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.card-no {
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: var(--cinnabar-lt);
+}
+
+.card-cat {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgba(242, 233, 216, 0.4);
+  border: 1px solid rgba(242, 233, 216, 0.14);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.card h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 27px;
+  letter-spacing: 0.14em;
+  margin-bottom: 12px;
+}
+
+.card p {
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: var(--paper-dim);
+  flex: 1;
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(242, 233, 216, 0.08);
+}
+
+.tag {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  padding: 4px 9px;
+  border-radius: 2px;
+  background: rgba(242, 233, 216, 0.06);
+  color: rgba(242, 233, 216, 0.62);
+}
+
+.tag.hot { background: rgba(200, 66, 47, 0.16); color: #f0a08c; }
+
+.card.done .card-no::after {
+  content: " 已完成";
+  color: var(--jade);
+  letter-spacing: 0.1em;
+}
+
+/* ---------- 游戏页通用 ---------- */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(18px, 4vh, 40px) 0 60px;
+  gap: 18px;
+}
+
+.stage-head {
+  width: 100%;
+  max-width: 1000px;
+  padding: 0 clamp(16px, 4vw, 40px);
+  text-align: center;
+}
+
+.stage-head h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(24px, 4.4vw, 38px);
+  letter-spacing: 0.16em;
+  margin-bottom: 10px;
+}
+
+.stage-head .sub {
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--paper-dim);
+  letter-spacing: 0.05em;
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.canvas-box {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  padding: 0 clamp(16px, 4vw, 40px);
+}
+
+.canvas-box canvas {
+  display: block;
+  width: 100%;
+  border-radius: 3px;
+  touch-action: none;
+}
+
+.hint {
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  color: rgba(242, 233, 216, 0.42);
+  text-align: center;
+}
+
+/* 知识点浮层 */
+.fact {
+  max-width: 700px;
+  margin: 6px auto 0;
+  padding: 16px 20px;
+  border-left: 2px solid var(--cinnabar);
+  background: rgba(200, 66, 47, 0.06);
+  font-size: 12.5px;
+  line-height: 1.95;
+  color: var(--paper-dim);
+  letter-spacing: 0.03em;
+}
+
+.fact b { color: var(--gold-lt); font-weight: 600; }
+
+/* 完成提示 */
+.done-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 120%);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 22px;
+  border: 1px solid rgba(201, 162, 39, 0.42);
+  border-radius: 3px;
+  background: rgba(26, 18, 14, 0.96);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 50px -18px #000;
+  transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.2, 1);
+  max-width: calc(100vw - 32px);
+}
+
+.done-toast.show { transform: translate(-50%, 0); }
+
+.done-toast .mark {
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--jade);
+}
+
+.done-toast .txt { font-size: 12.5px; line-height: 1.7; color: var(--paper); }
+.done-toast .txt small { display: block; color: var(--paper-dim); font-size: 11px; margin-top: 2px; }
+
+.done-toast a {
+  color: var(--gold-lt);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(232, 200, 106, 0.35);
+  padding-bottom: 2px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .hero { padding-top: 44px; }
+  .card { min-height: 0; }
+  .card h3 { font-size: 23px; }
+
+  /* 完成提示：窄屏别让文字被挤成竖排 */
+  .done-toast {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    transform: translateY(120%);
+    max-width: none;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 12px 14px;
+    align-items: flex-start;
+  }
+  .done-toast.show { transform: translateY(0); }
+  .done-toast .mark { font-size: 18px; line-height: 1.3; }
+  .done-toast .txt { flex: 1 1 auto; min-width: 0; font-size: 12px; }
+  .done-toast .txt small { font-size: 10.5px; }
+  .done-toast a { flex: 0 0 100%; text-align: right; font-size: 11px; }
+}
+
+</style>
+<style>
+  .bench {
+    width: 100%; max-width: 820px; margin: 0 auto;
+    padding: 0 clamp(10px, 3.5vw, 24px);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+
+  /* ---------- 工序轨 ---------- */
+  .rail {
+    display: flex; flex-wrap: wrap; gap: 3px; justify-content: center;
+    padding: 0 clamp(10px, 3vw, 24px);
+  }
+  .rail .s {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 12px 5px 8px; border-radius: 999px;
+    font-size: 12px; letter-spacing: .14em; color: rgba(242,233,216,.26);
+    border: 1px solid transparent; transition: .35s ease; white-space: nowrap;
+  }
+  .rail .s i {
+    font-style: normal; font-family: var(--serif); font-size: 10.5px;
+    width: 17px; height: 17px; display: grid; place-items: center;
+    border-radius: 50%; border: 1px solid currentColor; line-height: 1;
+  }
+  .rail .s.on { color: #f0b455; border-color: rgba(232,160,60,.4); background: rgba(232,160,60,.08); }
+  .rail .s.done { color: rgba(232,180,90,.46); }
+  .rail .s.done i { color: #14100c; background: rgba(232,160,60,.48); border-color: transparent; }
+
+  /* ---------- 面板 ---------- */
+  .pane { display: none; width: 100%; flex-direction: column; align-items: center; gap: 10px; }
+  .pane.on { display: flex; }
+  .pane.in { animation: paneIn .55s cubic-bezier(.2,.9,.3,1); }
+  @keyframes paneIn {
+    from { opacity: 0; transform: translateY(10px); filter: blur(3px); }
+    to { opacity: 1; transform: none; filter: none; }
+  }
+
+  .panel-label {
+    display: flex; align-items: baseline; gap: 10px; justify-content: center;
+    font-family: var(--serif); font-size: 14.5px; letter-spacing: .18em;
+    color: #f0b455;
+  }
+  .panel-label small {
+    font-size: 11px; letter-spacing: .06em; color: rgba(242,233,216,.42);
+    font-family: var(--sans);
+  }
+
+  .board { position: relative; width: 100%; }
+  .board canvas {
+    display: block; width: 100%; height: auto;
+    border-radius: 3px; touch-action: none;
+    box-shadow: 0 12px 42px -18px rgba(255,140,40,.28), inset 0 0 0 1px rgba(242,233,216,.06);
+  }
+  .board canvas.act { cursor: grab; }
+  .board canvas.act:active { cursor: grabbing; }
+  .board canvas.tap { cursor: pointer; }
+
+  /* ---------- 仪表 ---------- */
+  .hud {
+    display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: center;
+    padding: 8px 14px; border-radius: 6px;
+    background: rgba(242,233,216,.045); border: 1px solid rgba(242,233,216,.09);
+    width: min(460px, 94vw); min-height: 38px;
+  }
+  .hud span {
+    font-size: 11.5px; letter-spacing: .09em; color: rgba(242,233,216,.44);
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .hud b {
+    font-weight: 600; font-variant-numeric: tabular-nums; color: rgba(242,233,216,.92);
+    font-size: 13px; letter-spacing: 0;
+  }
+  .hud b.ok { color: #ffcd6b; }
+  .hud b.hot { color: #ff8a55; }
+  .hud b.bad { color: #b7a68e; }
+  .hud b.beat { animation: beat .5s ease; }
+  @keyframes beat { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+  .hud i.bar {
+    display: inline-block; width: 112px; height: 6px; border-radius: 3px;
+    background: rgba(242,233,216,.12); overflow: hidden;
+  }
+  .hud i.bar u {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, #6b3410, #e8641e, #ffd479, #fff6dc);
+    transition: width .12s linear;
+  }
+  .hud i.bar.aim u { background: linear-gradient(90deg, #6b3410, #e8a03c, #ffe6a0); }
+  .hud i.bar.aim { position: relative; }
+  .hud i.bar.aim::after {
+    content: ""; position: absolute; left: 40%; width: 29%; top: 0; bottom: 0;
+    background: rgba(255,230,160,.22);
+    border-left: 1px solid rgba(255,230,160,.5);
+    border-right: 1px solid rgba(255,230,160,.5);
+  }
+
+  /* 温度五格 */
+  .cell { display: inline-flex; gap: 3px; }
+  .cell i {
+    width: 9px; height: 9px; border-radius: 2px;
+    background: rgba(242,233,216,.1); transition: .2s;
+  }
+  .cell i.on { background: #e8641e; box-shadow: 0 0 7px rgba(232,100,30,.75); }
+  .cell i.on.hi { background: #fff0cf; box-shadow: 0 0 10px rgba(255,240,207,.9); }
+  .cell i.on.over { background: #ff4d2e; box-shadow: 0 0 10px rgba(255,77,46,.9); }
+
+  /* ---------- 操作区 ---------- */
+  .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 2px; }
+  .actions .btn { padding: 10px 22px; font-size: 13.5px; }
+  .btn.ghost {
+    border-color: rgba(242,233,216,.16); background: transparent; color: rgba(242,233,216,.5);
+  }
+  .btn.ghost:hover:not(:disabled) { color: var(--paper); border-color: rgba(242,233,216,.4); box-shadow: none; }
+
+  .hint {
+    font-size: 11.5px; letter-spacing: .1em; color: rgba(242,233,216,.45);
+    text-align: center; min-height: 18px; max-width: 620px; line-height: 1.75;
+  }
+  .hint.warn { color: #f0b455; }
+  .hint.good { color: #9fd89a; }
+
+  /* ---------- 目标条：这一步到底要干什么 ---------- */
+  .goal {
+    width: min(560px, 96vw);
+    display: grid; grid-template-columns: auto 1fr; gap: 1px 12px;
+    align-items: center;
+    padding: 10px 15px 11px;
+    border-radius: 7px;
+    background: rgba(242,233,216,.045);
+    border: 1px solid rgba(242,233,216,.1);
+    border-left: 3px solid rgba(232,160,60,.5);
+    transition: background .28s, border-color .28s;
+  }
+  .goal .k {
+    grid-row: 1 / span 2;
+    width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-family: var(--serif); font-size: 14px; line-height: 1;
+    color: #f0b455; border: 1px solid rgba(232,160,60,.5);
+    transition: .28s;
+  }
+  .goal .m {
+    font-family: var(--serif); font-size: 15.5px; letter-spacing: .06em;
+    color: rgba(242,233,216,.94); line-height: 1.35;
+  }
+  .goal .s {
+    font-size: 11.5px; letter-spacing: .07em; line-height: 1.5;
+    color: rgba(242,233,216,.46);
+  }
+  .goal.act {
+    background: rgba(255,190,90,.1);
+    border-color: rgba(255,205,107,.35);
+    border-left-color: #ffcd6b;
+    animation: goalPulse 1.25s ease-in-out infinite;
+  }
+  .goal.act .k { color: #14100c; background: #ffcd6b; border-color: transparent; }
+  .goal.act .s { color: rgba(255,214,140,.8); }
+  .goal.warn { border-left-color: #e8641e; background: rgba(232,100,30,.09); }
+  .goal.warn .k { color: #ffb08a; border-color: rgba(232,100,30,.6); }
+  .goal.warn .s { color: rgba(255,150,100,.85); }
+  .goal.ok { border-left-color: #9fd89a; background: rgba(120,190,110,.09); }
+  .goal.ok .k { color: #14100c; background: #9fd89a; border-color: transparent; }
+  .goal.ok .s { color: rgba(180,220,170,.85); }
+  @keyframes goalPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,190,90,0); }
+    50% { box-shadow: 0 0 22px -4px rgba(255,190,90,.34); }
+  }
+
+  /* ---------- 画布上的指路气泡 ---------- */
+  .tipTag {
+    position: fixed; left: 0; top: 0; z-index: 30;
+    transform: translate(-50%, calc(-100% - 14px));
+    padding: 5px 12px 6px; border-radius: 5px;
+    background: rgba(10,7,4,.9);
+    border: 1px solid rgba(255,206,120,.5);
+    box-shadow: 0 6px 20px -8px rgba(0,0,0,.9), 0 0 18px -8px rgba(255,180,80,.5);
+    font-size: 12.5px; letter-spacing: .08em; white-space: nowrap;
+    color: #ffe2ad; pointer-events: none;
+    opacity: 0; transition: opacity .28s ease;
+  }
+  .tipTag.on { opacity: 1; animation: tagBob 1.9s ease-in-out infinite; }
+  .tipTag::after {
+    content: ""; position: absolute; left: 50%; bottom: -6px;
+    width: 9px; height: 9px; margin-left: -4.5px;
+    background: rgba(10,7,4,.9);
+    border-right: 1px solid rgba(255,206,120,.5);
+    border-bottom: 1px solid rgba(255,206,120,.5);
+    transform: rotate(45deg);
+  }
+  @keyframes tagBob {
+    0%, 100% { transform: translate(-50%, calc(-100% - 14px)); }
+    50% { transform: translate(-50%, calc(-100% - 21px)); }
+  }
+
+  /* ---------- 幕次卡 ---------- */
+  .veil {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 40;
+    display: flex; justify-content: center;
+    pointer-events: none;
+    opacity: 0; transition: opacity .34s ease;
+  }
+  .veil.on { opacity: 1; }
+  .veil .cue {
+    text-align: center; width: min(560px, 96vw);
+    padding: 16px 26px 15px;
+    background: #0c0805;
+    border-left: 3px solid rgba(232,160,60,.85);
+    border-top: 1px solid rgba(232,160,60,.2);
+    border-right: 1px solid rgba(232,160,60,.14);
+    border-bottom: 1px solid rgba(232,160,60,.14);
+    box-shadow: 0 18px 60px -18px rgba(0,0,0,.9), 0 0 50px -16px rgba(255,150,50,.3);
+    transform: translateY(-10px); transition: transform .42s cubic-bezier(.2,.9,.3,1);
+  }
+  .veil.on .cue { transform: none; }
+  .veil .tt {
+    display: flex; align-items: baseline; justify-content: center;
+    gap: 11px; margin-bottom: 7px;
+  }
+  .veil .tt em {
+    font-style: normal; font-size: 10.5px; letter-spacing: .32em;
+    color: rgba(232,160,60,.82);
+  }
+  .veil .tt b {
+    font-family: var(--serif); font-size: 20px; font-weight: 600;
+    letter-spacing: .26em; text-indent: .26em; color: #f6eeda;
+  }
+  .veil .dd {
+    font-size: 12.5px; letter-spacing: .05em; line-height: 1.85;
+    color: rgba(242,233,216,.66); max-width: 440px; margin: 0 auto;
+  }
+  .veil .dd b { color: #ffcd6b; font-weight: 600; }
+
+  @media (max-width: 680px) {
+    /* 小屏暗部会糊成一片，抬一点亮度 */
+    .board canvas { filter: brightness(1.26) contrast(1.04) saturate(1.06); }
+    .goal { padding: 8px 12px 9px; gap: 1px 10px; }
+    .goal .k { width: 26px; height: 26px; font-size: 12.5px; }
+    .goal .m { font-size: 14px; }
+    .goal .s { font-size: 11px; }
+    .veil .tt b { font-size: 17px; letter-spacing: .2em; }
+    .veil .dd { font-size: 11.5px; }
+    .veil .cue { padding: 13px 16px 12px; }
+  }
+
+  /* 三勺评分 */
+  .shots { display: flex; gap: 8px; justify-content: center; align-items: center; }
+  .shots .s {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid rgba(242,233,216,.14); display: grid; place-items: center;
+    font-size: 11px; letter-spacing: 0; color: rgba(242,233,216,.3);
+    font-variant-numeric: tabular-nums; transition: .35s;
+  }
+  .shots .s.lit { border-color: rgba(232,160,60,.6); color: #ffd479; background: rgba(232,160,60,.1); }
+  .shots .s.max { border-color: #ffd479; color: #14100c; background: #ffd479; box-shadow: 0 0 18px rgba(255,180,80,.45); }
+
+  @media (max-width: 680px) {
+    .panel-label { font-size: 13px; letter-spacing: .12em; }
+    .panel-label small { display: none; }
+    .rail .s { padding: 4px 9px 4px 6px; font-size: 11px; letter-spacing: .1em; }
+    .hud { gap: 4px 12px; padding: 7px 10px; }
+    .hud span { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<div class="tipTag" id="tipTag"></div>
+
+<div class="veil" id="veil">
+  <div class="cue">
+    <div class="tt"><em id="cueNo">第一幕</em><b id="cueTitle">化铁</b></div>
+    <div class="dd" id="cueDesc"></div>
+  </div>
+</div>
+
+<header class="topbar">
+  <a class="back" href="index.html">← 回封面</a>
+  <div class="progress">其八 · 确山打铁花</div>
+</header>
+
+<main class="stage">
+  <div class="stage-head">
+    <h2>一勺星河</h2>
+    <p class="sub">
+      生铁烧到一千六百多度化成水，柳木勺舀一勺，木板打出去。
+      铁水撞上花棚的柳枝，炸成满天金花——确山的铁匠管这叫<b>打铁花</b>。
+      火要看颜色，勺要端得稳，一板子出去，力道和角度都得对。这一夜，你打三勺。
+    </p>
+  </div>
+
+  <div class="rail" id="rail"></div>
+
+  <div class="bench">
+
+    <!-- ① 化铁 -->
+    <section class="pane on" data-pane="melt">
+      <div class="panel-label">化铁 <small>看火色，白得发亮就成了</small></div>
+      <div class="board">
+        <canvas id="cvMelt" class="act"></canvas>
+      </div>
+      <div class="hud" id="hudMelt">
+        <span>火色 <b id="hColor">暗红</b></span>
+        <span class="cell" id="cells"><i></i><i></i><i></i><i></i><i></i></span>
+        <span>炉温 <i class="bar"><u id="hTemp"></u></i></span>
+      </div>
+      <div class="goal" id="goalMelt">
+        <span class="k" id="kMelt">按</span>
+        <span class="m" id="mMelt">按住画面鼓风</span>
+        <span class="s" id="sMelt">炉子还没起火</span>
+      </div>
+    </section>
+
+    <!-- ② 舀铁 -->
+    <section class="pane" data-pane="scoop">
+      <div class="panel-label">舀铁 <small>柳木勺泡过水，才敢伸进铁水</small></div>
+      <div class="board">
+        <canvas id="cvScoop" class="act"></canvas>
+      </div>
+      <div class="hud" id="hudScoop">
+        <span>勺内 <b id="hFill">0%</b></span>
+        <span>手稳 <b id="hSteady">—</b></span>
+        <span>目标 <b style="color:rgba(255,212,121,.85)">八成满，端稳</b></span>
+      </div>
+      <div class="goal" id="goalScoop">
+        <span class="k" id="kScoop">拖</span>
+        <span class="m" id="mScoop">把勺子拖进炉口的铁水里</span>
+        <span class="s" id="sScoop">空勺 · 泡过水的柳木才敢伸进去</span>
+      </div>
+    </section>
+
+    <!-- ③ 打花 -->
+    <section class="pane" data-pane="hit">
+      <div class="panel-label">打花 <small>拉住，甩出去</small></div>
+      <div class="board">
+        <canvas id="cvHit" class="act"></canvas>
+      </div>
+      <div class="goal" id="goalHit">
+        <span class="k" id="kHit">拉</span>
+        <span class="m" id="mHit">按住人的手，往花棚的方向拖</span>
+        <span class="s" id="sHit">拖出一条虚线，线头落在棚顶就松手</span>
+      </div>
+      <div class="hud" id="hudHit">
+        <span>第 <b id="hRound">一</b> 勺</span>
+        <span>力 <i class="bar aim"><u id="hPow"></u></i></span>
+        <span>落点 <b id="hSpot">未瞄准</b></span>
+      </div>
+      <div class="shots" id="shots">
+        <div class="s" data-i="0">一</div>
+        <div class="s" data-i="1">二</div>
+        <div class="s" data-i="2">三</div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button class="btn solid" id="btnGo">下一步</button>
+      <button class="btn ghost" id="btnAlt" style="display:none">重来</button>
+    </div>
+
+  </div>
+
+  <div class="fact">
+    <b>确山打铁花</b>｜2008 年列入第二批国家级非遗名录，河南确山。北宋起源，明清鼎盛，是道教祭祀仪式的遗存。
+    一炉铁水要烧到 <b>1600–1700℃</b>；<b>柳木勺</b>得先在水里泡透，才敢伸进铁水——木头的湿气隔着一层汽，
+    才不会一下烧穿。打花的匠人赤膊上阵：溅上身的铁花烫一下就过去了，棉衣却会烧起来。
+    <b>花棚</b>顶上铺柳枝，柳枝含水，铁水打上去不燃，只炸成花。花越大、落得越密，来年的日子就越旺。
+    <br><br>
+    打铁花最难的是那一板子：力道轻了，铁水到不了棚顶就凉了；重了，穿过柳枝上了天，花就散了；
+    角度偏一点，铁水会落在柱子上。老匠人看的是<b>铁水出勺那一线光</b>，光走多直，就知道这一板打成什么样。
+  </div>
+</main>
+
+<script>
+/* ============================================
+   拾遗 · 共用逻辑
+   八种非遗 · 八种玩法
+   ============================================ */
+
+const STORE_KEY = "shiyi.progress.v1";
+
+/** 八种非遗的数据定义 */
+const ITEMS = [
+  {
+    id: "puppet",
+    no: "其一",
+    name: "皮影戏",
+    cat: "传统戏剧",
+    file: "01-皮影戏.html",
+    glow: "rgba(214, 138, 46, .38)",
+    desc: "整折《武松打虎》拍成了一条片子，连着演：先在冈下喝三碗酒，再上冈，虎才出来。中间两处要按键，按对了戏顺着走，按慢了这一扑从头再来。",
+    tags: ["一镜到底", "互动影戏", "配乐"],
+    learned: "你替武松躲过了虎的那两扑",
+  },
+  {
+    id: "papercut",
+    no: "其二",
+    name: "剪纸",
+    cat: "传统美术",
+    file: "02-剪纸.html",
+    glow: "rgba(200, 66, 47, .42)",
+    desc: "五个样子随你挑。外轮廓要自己走，眼睛、鼻子这些孔也要自己绕着剪一圈——剪透了才掉下来。",
+    tags: ["五种图案", "自己挖孔", "对称展开"],
+    learned: "折一次，就多一倍的花",
+  },
+  {
+    id: "tiedye",
+    no: "其三",
+    name: "扎染",
+    cat: "传统技艺",
+    file: "03-扎染.html",
+    glow: "rgba(30, 80, 120, .55)",
+    desc: "白布上自己缝：可以照五种老花稿扎，也可以随手画圈、画线。缝完一抽，布缩成疙瘩。十口染缸，蓝、红、黄、紫、黑，可以整幅泡，也可以半幅蘸——蓝上叠黄转绿，蓝上叠红转紫。出缸是黄绿的，氧化才转色。拆线那一下，花才露出来。",
+    tags: ["自由扎 / 照花稿", "十缸套色", "出缸氧化", "拆线见花"],
+    learned: "留白不是没染上，是你扎住了",
+  },
+  {
+    id: "movable",
+    no: "其四",
+    name: "活字印刷",
+    cat: "传统技艺",
+    file: "04-活字印刷.html",
+    glow: "rgba(120, 96, 60, .45)",
+    desc: "字由你自己定，也由你自己刻：刮低底子让笔画凸起来，入窑烧硬——火候得卡在绿区，烧过了坯就裂；布字翻面、炀火按平，刷墨覆纸一路刷过去。",
+    tags: ["自己刻字", "控火候", "刷墨刷印"],
+    learned: "字反着扣进版框，纸上才是正的",
+  },
+  {
+    id: "bianzhong",
+    no: "其五",
+    name: "编钟",
+    cat: "传统音乐",
+    file: "05-编钟.html",
+    glow: "rgba(90, 130, 120, .5)",
+    desc: "敲一下，一个钟能响两个音。听两千四百年前的音阶。",
+    tags: ["敲击演奏", "声波渲染"],
+    learned: "一钟双音，两千四百年前就调准了",
+  },
+  {
+    id: "mortise",
+    no: "其六",
+    name: "榫卯",
+    cat: "传统技艺",
+    file: "06-榫卯.html",
+    glow: "rgba(160, 110, 60, .45)",
+    desc: "不用一根钉子。凸出来的叫榫，凹进去的叫卯，咬上就散不开。",
+    tags: ["拖拽拼装", "结构判定"],
+    learned: "榫与卯，一块木头认出了另一块",
+  },
+  {
+    id: "kite",
+    no: "其七",
+    name: "潍坊风筝",
+    cat: "传统技艺",
+    file: "07-风筝.html",
+    glow: "rgba(120, 160, 200, .45)",
+    desc: "三根竹条扎成一只沙燕，刷浆糊蒙纸，脸由你自己画——拴好提线，再跟着风一收一放，把它送上云层。",
+    tags: ["四道工序", "自己画图案", "跟风收放线"],
+    learned: "提线拴对位置，风才肯托住它",
+  },
+  {
+    id: "tiehua",
+    no: "其八",
+    name: "确山打铁花",
+    cat: "传统技艺",
+    file: "08-打铁花.html",
+    glow: "rgba(232, 140, 50, .5)",
+    desc: "生铁烧到一千六百多度化成水，柳木勺舀一勺，木板打出去，铁水撞上花棚的柳枝，炸成满天金花。火要看颜色，勺要端得稳，一板子出去，力道和角度都得对。这一夜，你打三勺。",
+    tags: ["看火色", "端勺", "一板定乾坤"],
+    learned: "铁水出勺那一线光，能看出这一板打成什么样",
+  },
+];
+
+/* ---------- 进度存取 ---------- */
+function getProgress() {
+  try {
+    return JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function markDone(id) {
+  const p = getProgress();
+  p[id] = Date.now();
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(p));
+  } catch (e) {}
+}
+
+function isDone(id) {
+  return !!getProgress()[id];
+}
+
+/* ---------- 完成提示 ---------- */
+function showDoneToast(item, nextItem) {
+  const old = document.querySelector(".done-toast");
+  if (old) old.remove();
+
+  const el = document.createElement("div");
+  el.className = "done-toast";
+  el.innerHTML = `
+    <span class="mark">✓</span>
+    <span class="txt">「${item.name}」已完成
+      <small>${item.learned || "回到封面，挑下一个"}</small>
+    </span>
+    <a href="${nextItem ? nextItem.file : "index.html"}">
+      ${nextItem ? "下一个 · " + nextItem.name : "回到封面"} →
+    </a>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("show"));
+
+  setTimeout(() => {
+    el.classList.remove("show");
+    setTimeout(() => el.remove(), 600);
+  }, 7000);
+}
+
+/** 统一的通关处理：写进度 + 提示 + 可选音效 */
+function completeGame(id, opts = {}) {
+  markDone(id);
+  const idx = ITEMS.findIndex((i) => i.id === id);
+  const next = idx >= 0 && idx < ITEMS.length - 1 ? ITEMS[idx + 1] : null;
+  const item = ITEMS.find((i) => i.id === id) || { name: id };
+
+  if (opts.silent !== true) AudioKit.gong(1.6, 0.28);
+
+  setTimeout(() => {
+    showDoneToast({ name: item.name, learned: item.learned }, next);
+  }, opts.delay || 850);
+}
+
+/* ---------- 首页渲染 ---------- */
+function renderHome() {
+  const grid = document.getElementById("grid");
+  if (!grid) return;
+
+  const done = getProgress();
+
+  grid.innerHTML = ITEMS.map((it) => `
+    <a class="card ${done[it.id] ? "done" : ""}"
+       href="${it.file}"
+       style="--glow:${it.glow}">
+      <div class="card-top">
+        <span class="card-no">${it.no}</span>
+        <span class="card-cat">${it.cat}</span>
+      </div>
+      <h3>${it.name}</h3>
+      <p>${it.desc}</p>
+      <div class="card-foot">
+        ${it.tags.map((t) => `<span class="tag">${t}</span>`).join("")}
+      </div>
+    </a>
+  `).join("");
+
+  const count = Object.keys(done).filter((k) => ITEMS.some((i) => i.id === k)).length;
+  const el = document.getElementById("doneCount");
+  if (el) el.textContent = count;
+  const total = document.getElementById("totalCount");
+  if (total) total.textContent = ITEMS.length;
+}
+
+/* ---------- 工具：简易音效（WebAudio 合成，零音频资源） ---------- */
+const AudioKit = (() => {
+  let ctx = null;
+
+  function ensure() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+
+  function drum(freq = 110, dur = 0.28, gain = 0.5) {
+    const c = ensure();
+    if (!c) return;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(freq * 2.4, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.55, c.currentTime + dur);
+    g.gain.setValueAtTime(gain, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    o.connect(g).connect(c.destination);
+    o.start();
+    o.stop(c.currentTime + dur + 0.02);
+  }
+
+  function gong(dur = 1.8, gain = 0.32) {
+    const c = ensure();
+    if (!c) return;
+    const freqs = [196, 293.7, 392, 587.3, 784];
+    freqs.forEach((f, i) => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "sine";
+      o.frequency.value = f * (1 + Math.random() * 0.004);
+      g.gain.setValueAtTime(gain / (i + 1.6), c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      o.connect(g).connect(c.destination);
+      o.start();
+      o.stop(c.currentTime + dur);
+    });
+  }
+
+  function pluck(freq = 440, dur = 0.9, gain = 0.26) {
+    const c = ensure();
+    if (!c) return;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    const f = c.createBiquadFilter();
+    o.type = "triangle";
+    o.frequency.value = freq;
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(3200, c.currentTime);
+    f.frequency.exponentialRampToValueAtTime(600, c.currentTime + dur);
+    g.gain.setValueAtTime(gain, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    o.connect(f).connect(g).connect(c.destination);
+    o.start();
+    o.stop(c.currentTime + dur);
+  }
+
+  /** 钟：两个分音叠加，模拟青铜钟的"一钟双音" */
+  function bell(f1 = 261.6, f2 = 329.6, dur = 2.6, gain = 0.3) {
+    const c = ensure();
+    if (!c) return;
+    [f1, f2, f1 * 2.02, f2 * 2.98, f1 * 3.4].forEach((f, i) => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = i < 2 ? "sine" : "triangle";
+      o.frequency.value = f;
+      const gg = gain / (i * 1.9 + 1.1);
+      g.gain.setValueAtTime(gg, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0008, c.currentTime + dur * (1 - i * 0.12));
+      o.connect(g).connect(c.destination);
+      o.start();
+      o.stop(c.currentTime + dur);
+    });
+  }
+
+  function noise(dur = 0.16, gain = 0.2) {
+    const c = ensure();
+    if (!c) return;
+    const len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = c.createBufferSource();
+    const f = c.createBiquadFilter();
+    const g = c.createGain();
+    s.buffer = buf;
+    f.type = "highpass";
+    f.frequency.value = 1400;
+    g.gain.value = gain;
+    s.connect(f).connect(g).connect(c.destination);
+    s.start();
+  }
+
+  return { drum, gong, pluck, bell, noise, ensure };
+})();
+
+/* 供子页面使用 */
+window.ShiYi = { ITEMS, markDone, isDone, showDoneToast, completeGame, AudioKit };
+
+</script>
+<script>
+(() => {
+  "use strict";
+
+  /* ============================================================
+     确山打铁花 · 一勺星河
+     三幕：化铁（看火色）→ 舀铁（手要稳）→ 打花（一板定乾坤）
+     ============================================================ */
+
+  const CW = 1000, CH = 640;
+
+  // 桌面看全幅，窄屏裁中间一段（花棚正中在 x=500）
+  const VIEWS = {
+    wide:   { x: 0,   y: 0,   w: 1000, h: 640 },
+    narrow: { x: 70,  y: 6,   w: 660,  h: 624 },
+  };
+  let VIEW = VIEWS.wide;
+
+  // 场景常量
+  const GRAV = 210;
+  const PENG = { x0: 244, x1: 736, beam: 178, tw: 214, floor: 556 }; // 花棚
+  const FURN = { cx: 162, cy: 424, w: 140, h: 176 };
+  const SPPOS = { x: 392, y: 424 };   // 铁水出勺的位置
+  const MOUTH = { x: 162, y: 372, rx: 50, ry: 19 }; // 炉口（坩埚口）
+  const GROUND = 566;
+  const PENG_CX = (PENG.x0 + PENG.x1) / 2;
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  /* ---------------- 音效 ---------------- */
+  const AK = window.ShiYi && window.ShiYi.AudioKit;
+  const SFX = {
+    blow(on) {
+      if (!AK || !on) return;
+      AK.noise(0.2, 0.045);
+    },
+    tick() {
+      if (!AK) return;
+      AK.noise(0.05, 0.03);
+    },
+    splash() {
+      if (!AK) return;
+      AK.noise(0.32, 0.14);
+      AK.drum(58, 0.3, 0.3);
+    },
+    hit() {
+      if (!AK) return;
+      AK.noise(0.085, 0.3);
+      AK.drum(74, 0.2, 0.42);
+    },
+    roar() {
+      if (!AK) return;
+      AK.noise(0.6, 0.13);
+    },
+    crackle() {
+      if (!AK) return;
+      for (let i = 0; i < 4; i++) {
+        setTimeout(() => AK.noise(rnd(0.03, 0.08), rnd(0.05, 0.13)), i * rnd(60, 190));
+      }
+    },
+    oops() {
+      if (!AK) return;
+      AK.pluck(180, 0.4, 0.1);
+    },
+    win() {
+      if (!AK) return;
+      AK.gong(2.2, 0.24);
+    },
+  };
+
+  /* ---------------- 画布 ---------------- */
+  let cM, cS, cH;      // 三个 ctx
+  let eM, eS, eH;      // 三个 canvas
+
+  let DPR = 1;
+  function fit(cv) {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(VIEW.w * DPR);
+    cv.height = Math.round(VIEW.h * DPR);
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(DPR, 0, 0, DPR, -VIEW.x * DPR, -VIEW.y * DPR);
+    return ctx;
+  }
+
+  /** 清屏（多清一圈，免得震屏时露边） */
+  function wipe(c) {
+    c.setTransform(DPR, 0, 0, DPR, -VIEW.x * DPR, -VIEW.y * DPR);
+    c.clearRect(VIEW.x - 60, VIEW.y - 60, VIEW.w + 120, VIEW.h + 120);
+    if (SHAKE.a > 0.2) {
+      const sx = (Math.random() - 0.5) * SHAKE.a * 2;
+      const sy = (Math.random() - 0.5) * SHAKE.a * 2;
+      c.setTransform(DPR, 0, 0, DPR, (-VIEW.x + sx) * DPR, (-VIEW.y + sy) * DPR);
+    }
+    return c;
+  }
+
+  function relayout() {
+    VIEW = window.innerWidth < 680 ? VIEWS.narrow : VIEWS.wide;
+    cM = fit(eM); cS = fit(eS); cH = fit(eH);
+    redrawAll();
+  }
+
+  function local(cv, e) {
+    const r = cv.getBoundingClientRect();
+    return {
+      x: VIEW.x + ((e.clientX - r.left) / r.width) * VIEW.w,
+      y: VIEW.y + ((e.clientY - r.top) / r.height) * VIEW.h,
+    };
+  }
+
+  /* ---------------- 颜色 ---------------- */
+  const HEAT = [
+    [640,  [58, 14, 8]],
+    [900,  [126, 30, 10]],
+    [1150, [196, 62, 14]],
+    [1380, [248, 116, 26]],
+    [1560, [255, 176, 72]],
+    [1700, [255, 224, 154]],
+    [1800, [255, 248, 226]],
+    [1920, [255, 255, 252]],
+  ];
+
+  function fireRGB(t) {
+    if (t <= HEAT[0][0]) return HEAT[0][1];
+    for (let i = 1; i < HEAT.length; i++) {
+      if (t <= HEAT[i][0]) {
+        const [t0, c0] = HEAT[i - 1], [t1, c1] = HEAT[i];
+        const k = (t - t0) / (t1 - t0);
+        return [0, 1, 2].map((j) => Math.round(lerp(c0[j], c1[j], k)));
+      }
+    }
+    return HEAT[HEAT.length - 1][1];
+  }
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+  // 火星色：heat 1→白 0→暗红
+  function sparkRGB(h) {
+    if (h > 0.82) {
+      const k = (h - 0.82) / 0.18;
+      return [255, Math.round(lerp(214, 236, k)), Math.round(lerp(120, 172, k))];
+    }
+    if (h > 0.45) {
+      const k = (h - 0.45) / 0.37;
+      return [Math.round(lerp(228, 255, k)), Math.round(lerp(100, 214, k)), Math.round(lerp(22, 120, k))];
+    }
+    const k = clamp(h / 0.45, 0, 1);
+    return [Math.round(lerp(92, 236, k)), Math.round(lerp(16, 108, k)), Math.round(lerp(5, 26, k))];
+  }
+
+  /* ---------------- 通用场景绘制 ---------------- */
+  const STARS = Array.from({ length: 90 }, () => ({
+    x: rnd(-40, CW + 40), y: rnd(0, 380),
+    r: rnd(0.5, 1.6), a: rnd(0.15, 0.8), p: rnd(0, 6.28),
+  }));
+
+  const PEBBLES = Array.from({ length: 140 }, () => ({
+    x: rnd(-20, CW + 20), y: rnd(520, 636),
+    w: rnd(1.6, 8), h: rnd(0.8, 2.4), a: rnd(0.03, 0.12),
+  }));
+
+  const TUFTS = Array.from({ length: 15 }, () => ({
+    x: rnd(-30, CW + 30), y: rnd(602, 640), h: rnd(9, 26),
+  }));
+
+  const SLAG = Array.from({ length: 10 }, () => ({
+    x: rnd(-0.78, 0.78), y: rnd(-0.65, 0.65),
+    r: rnd(0.45, 1.35), a: rnd(0.35, 0.85), rot: rnd(0, 3.14),
+  }));
+
+  function drawNight(c, T, glowAt, glowPower) {
+    // 天
+    const sky = c.createLinearGradient(0, 0, 0, CH);
+    sky.addColorStop(0, "#05050b");
+    sky.addColorStop(0.55, "#0a0a10");
+    sky.addColorStop(1, "#141009");
+    c.fillStyle = sky;
+    c.fillRect(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
+
+    // 星
+    for (const s of STARS) {
+      const a = s.a * (0.6 + 0.4 * Math.sin(T * 0.9 + s.p));
+      c.fillStyle = `rgba(214,222,255,${a * 0.7})`;
+      c.fillRect(s.x, s.y, s.r, s.r);
+    }
+
+    // 月（上弦，用 evenodd 抠出来）
+    const mg = c.createRadialGradient(896, 88, 6, 896, 88, 108);
+    mg.addColorStop(0, "rgba(226,228,216,.16)");
+    mg.addColorStop(1, "rgba(226,228,216,0)");
+    c.fillStyle = mg;
+    c.beginPath(); c.arc(896, 88, 108, 0, 7); c.fill();
+    c.fillStyle = "rgba(240,238,220,.8)";
+    c.beginPath(); c.arc(896, 88, 21, 0, 7); c.fill();
+    // 月海
+    c.fillStyle = "rgba(206,202,182,.3)";
+    [[-6, -5, 5.4], [5.5, 4, 4.2], [-1.5, 8, 3.4], [7, -7, 2.8], [-8, 3, 2.2]].forEach(([dx, dy, r]) => {
+      c.beginPath(); c.arc(896 + dx, 88 + dy, r, 0, 7); c.fill();
+    });
+
+    // 远山
+    c.fillStyle = "#0a0910";
+    c.beginPath();
+    c.moveTo(0, 520);
+    c.lineTo(0, 470); c.quadraticCurveTo(120, 410, 260, 462);
+    c.quadraticCurveTo(360, 496, 470, 452); c.quadraticCurveTo(600, 404, 720, 466);
+    c.quadraticCurveTo(840, 512, 1000, 442); c.lineTo(1000, 520);
+    c.closePath(); c.fill();
+
+    // 村舍剪影
+    c.fillStyle = "#08070d";
+    [[60, 486, 46, 26], [128, 492, 34, 20], [900, 470, 52, 30], [962, 478, 30, 22]].forEach(([x, y, w, h]) => {
+      c.fillRect(x, y, w, h);
+      c.beginPath(); c.moveTo(x - 5, y); c.lineTo(x + w / 2, y - 14); c.lineTo(x + w + 5, y); c.fill();
+    });
+
+    // 地
+    const gr = c.createLinearGradient(0, 516, 0, CH);
+    gr.addColorStop(0, "#1c150f");
+    gr.addColorStop(0.4, "#141009");
+    gr.addColorStop(1, "#0a0806");
+    c.fillStyle = gr;
+    c.fillRect(0, 516, CW, CH - 516);
+
+    // 夯土颗粒
+    for (const s of PEBBLES) {
+      c.fillStyle = `rgba(180,150,110,${s.a})`;
+      c.fillRect(s.x, s.y, s.w, s.h);
+    }
+
+    // 地平线上的一道湿光
+    c.fillStyle = "rgba(150,140,170,.05)";
+    c.fillRect(0, 516, CW, 2);
+
+    // 前景土埂
+    c.fillStyle = "#080605";
+    c.beginPath();
+    c.moveTo(0, CH);
+    c.lineTo(0, 600);
+    for (let x = 0; x <= CW; x += 100) {
+      c.quadraticCurveTo(x + 50, 592 + Math.sin(x * 0.01) * 10, x + 100, 606);
+    }
+    c.lineTo(CW, CH);
+    c.closePath();
+    c.fill();
+
+    // 前景枯草
+    c.strokeStyle = "rgba(26,22,14,.9)";
+    c.lineWidth = 1.6;
+    for (const t of TUFTS) {
+      for (let i = 0; i < 5; i++) {
+        c.beginPath();
+        c.moveTo(t.x + i * 2, t.y);
+        c.quadraticCurveTo(t.x + i * 2 - 3, t.y - t.h * 0.5, t.x + i * 2 - 6 + i * 2, t.y - t.h);
+        c.stroke();
+      }
+    }
+
+    // 地面受火光影响的暖调
+    if (glowAt) {
+      const g = c.createRadialGradient(glowAt.x, glowAt.y, 10, glowAt.x, glowAt.y, 280 * glowPower);
+      g.addColorStop(0, "rgba(232,110,36,.16)");
+      g.addColorStop(0.5, "rgba(200,80,26,.04)");
+      g.addColorStop(1, "rgba(200,80,26,0)");
+      c.fillStyle = g;
+      c.fillRect(0, 300, CW, CH - 300);
+    }
+  }
+
+  /** 花棚：四柱、双层梁、厚柳枝顶 */
+  function drawPeng(c, T, lit) {
+    const { x0, x1, beam, tw } = PENG;
+    const topY = beam - 46;              // 柳枝层顶面
+    const cols = [x0 + 10, x0 + 82, x1 - 82, x1 - 10];
+
+    // 柱
+    cols.forEach((x) => {
+      const g = c.createLinearGradient(x - 11, 0, x + 11, 0);
+      g.addColorStop(0, "#0a0807");
+      g.addColorStop(0.42, "#1a1310");
+      g.addColorStop(1, "#080706");
+      c.fillStyle = g;
+      c.fillRect(x - 11, beam - 6, 22, GROUND - beam + 6);
+      // 柱脚石
+      c.fillStyle = "#191a1c";
+      c.beginPath(); c.ellipse(x, GROUND - 4, 19, 7, 0, 0, 7); c.fill();
+      // 受光的一侧
+      c.fillStyle = `rgba(255,152,64,${0.06 + lit * 0.10})`;
+      c.fillRect(x - 11, beam, 3, GROUND - beam);
+    });
+
+    // 斜撑
+    c.strokeStyle = "#1b1410";
+    c.lineWidth = 8;
+    [cols[0], cols[1], cols[2], cols[3]].forEach((x, i) => {
+      const dir = i < 2 ? 1 : -1;
+      c.beginPath();
+      c.moveTo(x, beam - 24);
+      c.lineTo(x + dir * 34, beam + 24);
+      c.stroke();
+    });
+
+    // 横梁（双层）
+    [[beam - 6, 16], [beam - 30, 10]].forEach(([y, h]) => {
+      const g = c.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, "#2a2018");
+      g.addColorStop(1, "#120d0a");
+      c.fillStyle = g;
+      c.fillRect(x0 - 8, y, x1 - x0 + 16, h);
+      c.fillStyle = `rgba(255,190,110,${0.05 + lit * 0.12})`;
+      c.fillRect(x0 - 8, y + h - 1.5, x1 - x0 + 16, 1.5);
+    });
+
+    // 短立柱（撑起柳枝层）
+    c.fillStyle = "#171009";
+    for (let x = x0 + 40; x < x1 - 20; x += 62) {
+      c.fillRect(x - 3, topY + 8, 6, 26);
+    }
+
+    // 柳枝层：蓬松的一厚层，上沿是毛糙的枝梢（不用竖线，用团块堆出体积）
+    const jag = (x) =>
+      Math.sin(x * 1.13) * 4.6 + Math.sin(x * 0.43 + 2.1) * 6.4 + (((x * 7) % 11) / 11) * 4;
+
+    // 上沿的团：一簇一簇
+    for (let x = x0 - 20; x <= x1 + 20; x += 8) {
+      const sd = Math.round(x);
+      const r = 8 + (((sd * 13) % 7) / 7) * 7;
+      c.fillStyle = `rgba(${13 + (sd % 3) * 3},${12 + (sd % 4) * 2},10,.96)`;
+      c.beginPath();
+      c.ellipse(x, topY + 15 + jag(x) * 0.55, r, r * 0.66, 0, 0, 7);
+      c.fill();
+    }
+    // 主体
+    c.fillStyle = "rgba(10,9,8,.97)";
+    c.beginPath();
+    c.moveTo(x0 - 20, tw - 2);
+    c.lineTo(x0 - 20, topY + 16);
+    for (let x = x0 - 20; x <= x1 + 20; x += 8) {
+      c.lineTo(x, topY + 16 + jag(x) * 0.8);
+    }
+    c.lineTo(x1 + 20, topY + 16);
+    c.lineTo(x1 + 20, tw - 2);
+    c.closePath();
+    c.fill();
+
+    // 层里的横向枝条：暗金，被火一照能看出是柴
+    c.lineCap = "round";
+    for (let i = 0; i < 64; i++) {
+      const sd = i * 37 + 11;
+      const px = x0 - 20 + ((sd * 89) % (x1 - x0 + 40));
+      const py = topY + 20 + ((sd * 41) % (tw - topY - 24));
+      const len = 44 + ((sd * 31) % 76);
+      const dy = ((sd * 17) % 5) - 2;
+      const a2 = 0.07 + ((sd % 7) / 7) * 0.1 + lit * 0.1;
+      c.strokeStyle = `rgba(96,82,44,${a2})`;
+      c.lineWidth = 0.9 + (sd % 3) * 0.4;
+      c.beginPath();
+      c.moveTo(px, py);
+      c.quadraticCurveTo(px + len * 0.5, py + dy, px + len, py + dy * 0.5);
+      c.stroke();
+    }
+
+    // 底缘：几缕垂下来的柳梢
+    for (let i = 0; i < 22; i++) {
+      const sd = i * 61 + 5;
+      const px = x0 - 10 + ((sd * 79) % (x1 - x0 + 20));
+      const len = 8 + Math.pow(((sd * 43) % 100) / 100, 1.7) * 30;
+      const sway = Math.sin(T * 0.62 + px * 0.05) * 2.4;
+      c.strokeStyle = `rgba(30,32,18,${0.45 + (sd % 3) * 0.12})`;
+      c.lineWidth = 1.3 + (sd % 3) * 0.4;
+      c.beginPath();
+      c.moveTo(px, tw - 8);
+      c.quadraticCurveTo(px + sway * 0.5, tw + len * 0.5, px + sway, tw + len);
+      c.stroke();
+    }
+
+    // 被花照亮的棚顶：整体透一层暖光，底缘更亮
+    if (lit > 0.01) {
+      c.fillStyle = `rgba(255,142,50,${0.055 * lit})`;
+      c.fillRect(x0 - 20, topY + 6, x1 - x0 + 40, tw - topY - 6);
+      c.fillStyle = `rgba(255,206,132,${0.07 * lit})`;
+      c.fillRect(x0 - 20, tw - 6, x1 - x0 + 40, 4);
+    }
+  }
+
+  /** 炉子 */
+  function drawFurnace(c, T, temp, blowing) {
+    const { cx, cy, w, h } = FURN;
+    const col = fireRGB(temp);
+    const heat = clamp((temp - 640) / 1100, 0, 1);
+
+    // 地面光（压扁的圆，边缘才不会切出一个硬边）
+    c.save();
+    c.translate(cx, cy + 118);
+    c.scale(1, 0.34);
+    const gr0 = 210 + heat * 120;
+    const g0 = c.createRadialGradient(0, 40, 8, 0, 40, gr0);
+    g0.addColorStop(0, rgba(col, 0.26 + heat * 0.18));
+    g0.addColorStop(0.38, rgba(col, 0.07));
+    g0.addColorStop(0.72, rgba(col, 0.02));
+    g0.addColorStop(1, rgba(col, 0));
+    c.fillStyle = g0;
+    c.beginPath(); c.arc(0, 0, gr0, 0, 7); c.fill();
+    c.restore();
+
+    // 炉体（砖砌，上窄下宽）
+    const bg = c.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+    bg.addColorStop(0, "#170f0a");
+    bg.addColorStop(0.32, "#31211a");
+    bg.addColorStop(0.7, "#261812");
+    bg.addColorStop(1, "#120c08");
+    c.fillStyle = bg;
+    c.beginPath();
+    c.moveTo(cx - w / 2 + 10, cy - 60);
+    c.lineTo(cx + w / 2 - 10, cy - 60);
+    c.lineTo(cx + w / 2, cy + 128);
+    c.lineTo(cx - w / 2, cy + 128);
+    c.closePath(); c.fill();
+
+    // 砖缝
+    c.strokeStyle = "rgba(0,0,0,.45)";
+    c.lineWidth = 1;
+    for (let i = 1; i < 7; i++) {
+      const y = cy - 60 + i * 27;
+      const ww = lerp(w / 2 - 9, w / 2, (y - (cy - 60)) / 188);
+      c.beginPath(); c.moveTo(cx - ww, y); c.lineTo(cx + ww, y); c.stroke();
+    }
+    for (let i = 0; i < 10; i++) {
+      const x = cx - w / 2 + 8 + i * 15;
+      if (x > cx + w / 2 - 8) break;
+      c.beginPath();
+      c.moveTo(x, cy - 60 + ((i % 2) ? 27 : 0));
+      c.lineTo(x, cy - 60 + ((i % 2) ? 54 : 27));
+      c.stroke();
+    }
+    // 砖的暖边
+    c.strokeStyle = rgba(col, 0.16 + heat * 0.22);
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(cx - w / 2 + 10, cy - 60);
+    c.lineTo(cx + w / 2 - 10, cy - 60);
+    c.stroke();
+
+    // 火门（炉膛口）
+    c.fillStyle = "#0a0604";
+    c.beginPath();
+    c.moveTo(cx - 26, cy + 128);
+    c.lineTo(cx - 26, cy + 82);
+    c.quadraticCurveTo(cx, cy + 60, cx + 26, cy + 82);
+    c.lineTo(cx + 26, cy + 128);
+    c.closePath(); c.fill();
+
+    // 膛火
+    const fh = 0.5 + heat * 0.5;
+    for (let i = 0; i < 5; i++) {
+      const px = cx - 20 + i * 10;
+      const hh = (14 + Math.sin(T * 7 + i * 2.1) * 6) * fh;
+      const grd = c.createLinearGradient(px, cy + 126, px, cy + 126 - hh * 2);
+      grd.addColorStop(0, rgba(fireRGB(Math.max(1150, temp * 0.74)), 0.92));
+      grd.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = grd;
+      c.beginPath();
+      c.moveTo(px - 6, cy + 126);
+      c.quadraticCurveTo(px - 2, cy + 126 - hh, px + Math.sin(T * 5 + i) * 4, cy + 126 - hh * 2);
+      c.quadraticCurveTo(px + 3, cy + 126 - hh, px + 6, cy + 126);
+      c.closePath(); c.fill();
+    }
+
+    // 坩埚沿（炉口的铁圈）
+    c.fillStyle = "#1c1917";
+    c.beginPath(); c.ellipse(MOUTH.x, MOUTH.y, MOUTH.rx + 7, MOUTH.ry + 5, 0, 0, 7); c.fill();
+    c.fillStyle = "#2a2622";
+    c.beginPath(); c.ellipse(MOUTH.x, MOUTH.y - 2, MOUTH.rx + 3, MOUTH.ry + 2, 0, 0, 7); c.fill();
+
+    // 铁水
+    const lg = c.createRadialGradient(MOUTH.x - 14, MOUTH.y - 5, 3, MOUTH.x, MOUTH.y, MOUTH.rx * 1.15);
+    lg.addColorStop(0, rgba(fireRGB(Math.min(1820, temp + 10)), 1));
+    lg.addColorStop(0.46, rgba(fireRGB(temp - 60), 1));
+    lg.addColorStop(0.84, rgba(fireRGB(temp - 230), 1));
+    lg.addColorStop(1, rgba(fireRGB(temp - 420), 1));
+    c.fillStyle = lg;
+    c.beginPath(); c.ellipse(MOUTH.x, MOUTH.y + 1, MOUTH.rx, MOUTH.ry, 0, 0, 7); c.fill();
+
+    // 铁水上的浮渣（暗斑，随温度减少）
+    c.save();
+    c.beginPath(); c.ellipse(MOUTH.x, MOUTH.y + 1, MOUTH.rx, MOUTH.ry, 0, 0, 7); c.clip();
+    const slag = clamp(1 - (temp - 700) / 900, 0, 1) * 0.75 + 0.12;
+    for (const s of SLAG) {
+      c.fillStyle = `rgba(26,14,8,${slag * s.a})`;
+      c.beginPath();
+      c.ellipse(MOUTH.x + s.x * MOUTH.rx, MOUTH.y + 1 + s.y * MOUTH.ry, s.r * 9, s.r * 4.5, s.rot, 0, 7);
+      c.fill();
+    }
+    c.restore();
+
+    // 铁水表面流动的亮纹
+    c.save();
+    c.beginPath(); c.ellipse(MOUTH.x, MOUTH.y + 1, MOUTH.rx, MOUTH.ry, 0, 0, 7); c.clip();
+    for (let i = 0; i < 2; i++) {
+      const ph = T * 1.5 + i * 2.6;
+      c.strokeStyle = `rgba(255,246,220,${0.05 + heat * 0.12})`;
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.ellipse(MOUTH.x + Math.cos(ph) * 12, MOUTH.y + 1 + Math.sin(ph * 1.3) * 4,
+        14 + i * 9, 3.4 + i * 1.6, ph * 0.35, 0, 7);
+      c.stroke();
+    }
+    c.restore();
+
+    // 熔池边缘的渣壳
+    c.strokeStyle = "rgba(16,9,5,.6)";
+    c.lineWidth = 3.2;
+    c.beginPath();
+    c.ellipse(MOUTH.x, MOUTH.y + 1, MOUTH.rx - 2.5, MOUTH.ry - 1.5, 0, 0, 7);
+    c.stroke();
+
+    // 沸腾的气泡：几颗，小而克制
+    for (let i = 0; i < 3; i++) {
+      const ph = T * 1.7 + i * 2.6;
+      const bx = MOUTH.x + Math.cos(ph * 0.8 + i) * MOUTH.rx * 0.5;
+      const by = MOUTH.y + 1 + Math.sin(ph * 1.1 + i * 1.7) * MOUTH.ry * 0.45;
+      const br = 1.1 + Math.abs(Math.sin(ph)) * 1.3;
+      const aa = (0.2 + 0.28 * Math.sin(ph * 2.6)) * heat;
+      c.fillStyle = `rgba(255,250,226,${clamp(aa, 0, 0.5)})`;
+      c.beginPath(); c.arc(bx, by, br, 0, 7); c.fill();
+    }
+
+    // 炉口窜出的火苗
+    const fl = (blowing ? 1 : 0.42) * clamp((temp - 820) / 760, 0.12, 1);
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 5; i++) {
+      const ph = T * (2.4 + i * 0.34) + i * 2.17;
+      const off = [-30, -13, 2, 17, 31][i];
+      const bx = MOUTH.x + off + Math.sin(ph * 1.3) * 5;
+      const hgt = (16 + Math.sin(ph) * 9 + Math.sin(ph * 2.1) * 6) * fl * [0.8, 1.15, 0.95, 1.2, 0.75][i];
+      const wdt = 5.5 + Math.cos(ph * 0.9) * 2.4;
+      const fg = c.createLinearGradient(0, MOUTH.y, 0, MOUTH.y - hgt);
+      fg.addColorStop(0, rgba(fireRGB(Math.min(1900, temp + 60)), 0.7));
+      fg.addColorStop(0.55, "rgba(255,176,64,.34)");
+      fg.addColorStop(1, "rgba(255,110,30,0)");
+      c.fillStyle = fg;
+      c.beginPath();
+      c.moveTo(bx - wdt, MOUTH.y - 1);
+      c.quadraticCurveTo(bx - wdt * 0.45, MOUTH.y - hgt * 0.6, bx + Math.sin(ph * 1.7) * 5.5, MOUTH.y - hgt);
+      c.quadraticCurveTo(bx + wdt * 0.5, MOUTH.y - hgt * 0.5, bx + wdt, MOUTH.y - 1);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+
+    // 炉口红晕
+    if (heat > 0.15) {
+      const hg = c.createRadialGradient(MOUTH.x, MOUTH.y, 10, MOUTH.x, MOUTH.y, 90 + heat * 90);
+      hg.addColorStop(0, rgba(fireRGB(Math.min(1920, temp + 100)), 0.34 * heat));
+      hg.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = hg;
+      c.beginPath(); c.arc(MOUTH.x, MOUTH.y, 180, 0, 7); c.fill();
+    }
+
+    // 热浪
+    if (heat > 0.3) {
+      c.strokeStyle = `rgba(255,190,120,${0.05 + heat * 0.05})`;
+      c.lineWidth = 1.4;
+      for (let i = 0; i < 6; i++) {
+        const ph = T * 2.1 + i * 1.4;
+        c.beginPath();
+        c.moveTo(MOUTH.x - 34 + i * 13, MOUTH.y - 8);
+        for (let k = 1; k <= 5; k++) {
+          c.lineTo(MOUTH.x - 34 + i * 13 + Math.sin(ph + k * 0.9) * 7, MOUTH.y - 8 - k * 15);
+        }
+        c.stroke();
+      }
+    }
+
+    // 风管：从风箱顶部斜插进炉门，短而粗
+    const bx = cx + w / 2 + 26, by = cy + 92;
+    c.strokeStyle = "#1c140d";
+    c.lineWidth = 10;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(bx - 2, by - 14);
+    c.quadraticCurveTo(cx + w / 2 + 8, cy + 92, cx + w / 2 - 6, cy + 104);
+    c.stroke();
+    c.strokeStyle = "rgba(255,150,70,.14)";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(bx - 3, by - 18);
+    c.quadraticCurveTo(cx + w / 2 + 6, cy + 88, cx + w / 2 - 8, cy + 100);
+    c.stroke();
+
+    // 风箱：皮囊 + 木框 + 绑绳
+    const pump = blowing ? Math.abs(Math.sin(T * 13)) : 0;
+    const bw = 40 + pump * 11;
+    const bh = 21 + pump * 2;
+    const bg2 = c.createLinearGradient(bx, by - bh, bx + bw, by + bh);
+    bg2.addColorStop(0, "#332215");
+    bg2.addColorStop(0.5, "#1b1109");
+    bg2.addColorStop(1, "#0e0906");
+    c.fillStyle = bg2;
+    c.beginPath();
+    c.moveTo(bx, by - bh);
+    c.quadraticCurveTo(bx + bw * 0.72, by - bh - 5, bx + bw, by);
+    c.quadraticCurveTo(bx + bw * 0.72, by + bh + 5, bx, by + bh);
+    c.closePath(); c.fill();
+    // 木框（进风口那一侧）
+    c.strokeStyle = "#43301d";
+    c.lineWidth = 3.4;
+    c.beginPath(); c.moveTo(bx, by - bh); c.lineTo(bx, by + bh); c.stroke();
+    c.strokeStyle = "rgba(255,170,90,.2)";
+    c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(bx + 1, by - bh + 2); c.lineTo(bx + 1, by + bh - 2); c.stroke();
+    // 绑绳
+    c.strokeStyle = "rgba(132,104,64,.42)";
+    c.lineWidth = 1.5;
+    for (let i = 1; i <= 2; i++) {
+      c.beginPath();
+      c.moveTo(bx + i * bw * 0.3, by - bh - i * 0.6);
+      c.lineTo(bx + i * bw * 0.3, by + bh + i * 0.6);
+      c.stroke();
+    }
+    // 鼓风的气流
+    if (blowing) {
+      c.strokeStyle = `rgba(255,210,150,${0.16 + 0.12 * Math.sin(T * 20)})`;
+      c.lineWidth = 1.2;
+      for (let i = 0; i < 3; i++) {
+        c.beginPath();
+        c.moveTo(bx - 6, by - 7 + i * 7);
+        c.lineTo(cx + w / 2 + 4, cy + 96 + i * 3);
+        c.stroke();
+      }
+    }
+  }
+
+  /* ============================================================
+     引导层
+     goal 条：主行是"现在该做什么"，副行是"为什么 / 现在怎么样"
+     临场反馈用 say() 顶掉实时文案，1.6 秒后自动回到实时
+     ============================================================ */
+  const HOLD = { Melt: 0, Scoop: 0, Hit: 0 };
+  const CUE = { on: true };            // 画布里的指路动画
+
+  function goalSet(pane, k, main, sub, cls) {
+    $("k" + pane).textContent = k;
+    $("m" + pane).textContent = main;
+    $("s" + pane).textContent = sub || "";
+    $("goal" + pane).className = "goal " + (cls || "");
+  }
+
+  /** 临场反馈：抢占 goal 条 hold 秒 */
+  function say(pane, k, main, sub, cls, sec) {
+    goalSet(pane, k, main, sub, cls);
+    HOLD[pane] = sec == null ? 1.7 : sec;
+  }
+
+  /** 幕次卡：贴在画布下沿出现，不挡画面 */
+  let veilT = 0, veilT2 = 0;
+  function cueCard(no, title, desc, ms) {
+    const v = $("veil");
+    const board = document.querySelector(".pane.on .board");
+    const g = document.querySelector(".pane.on .goal");
+    $("cueNo").textContent = no;
+    $("cueTitle").textContent = title;
+    $("cueDesc").innerHTML = desc;
+    if (board) {
+      const r = board.getBoundingClientRect();
+      const top = Math.min(r.bottom + 8, window.innerHeight - 152);
+      v.style.top = Math.max(64, top) + "px";
+    }
+    if (g) g.style.visibility = "hidden";
+    v.classList.add("on");
+    clearTimeout(veilT); clearTimeout(veilT2);
+    veilT = setTimeout(() => {
+      v.classList.remove("on");
+      veilT2 = setTimeout(() => { if (g) g.style.visibility = ""; }, 260);
+    }, ms == null ? 2100 : ms);
+  }
+
+  /* 画布内指路：脉冲圈 + 沿路流动的虚线 */
+  function cueRing(c, x, y, t, r0, col) {
+    if (!CUE.on) return;
+    const cl = col || "255,214,140";
+    c.save();
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.72 + i / 3) % 1;
+      c.strokeStyle = `rgba(${cl},${(1 - k) * 0.46})`;
+      c.lineWidth = 2 - k * 1.3;
+      c.beginPath(); c.arc(x, y, r0 + k * 32, 0, 7); c.stroke();
+    }
+    c.fillStyle = `rgba(${cl},.85)`;
+    c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill();
+    c.restore();
+  }
+
+  function cueArrow(c, x0, y0, x1, y1, t, col) {
+    if (!CUE.on) return;
+    const cl = col || "255,214,140";
+    const mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 34;
+    c.save();
+    c.setLineDash([8, 10]);
+    c.lineDashOffset = -t * 52;
+    c.strokeStyle = `rgba(${cl},.5)`;
+    c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.stroke();
+    c.setLineDash([]);
+    // 箭头：沿曲线末端切线
+    const ang = Math.atan2(y1 - my, x1 - mx) * 0.55 + Math.atan2(y1 - y0, x1 - x0) * 0.45;
+    c.fillStyle = `rgba(${cl},.8)`;
+    c.beginPath();
+    c.moveTo(x1, y1);
+    c.lineTo(x1 - Math.cos(ang - 0.42) * 15, y1 - Math.sin(ang - 0.42) * 15);
+    c.lineTo(x1 - Math.cos(ang + 0.42) * 15, y1 - Math.sin(ang + 0.42) * 15);
+    c.closePath(); c.fill();
+    c.restore();
+  }
+
+  /* 画布上的指路气泡：每幕固定位置，跟随画布布局换算到屏幕坐标 */
+  const TIP = { text: "", x: 0, y: 0, on: false };
+  let tipN = 0;
+  function setTip(text, x, y) {
+    if (TIP.on && TIP.text === text && TIP.x === x && TIP.y === y) return;
+    TIP.text = text; TIP.x = x; TIP.y = y; TIP.on = true;
+    placeTip();
+  }
+  function hideTip() { TIP.on = false; $("tipTag").classList.remove("on"); }
+  function placeTip() {
+    const el = $("tipTag");
+    if (!TIP.on) { el.classList.remove("on"); return; }
+    const cv = [eM, eS, eH][step];
+    if (!cv) return;
+    const r = cv.getBoundingClientRect();
+    if (!r.width) return;
+    const px = r.left + ((TIP.x - VIEW.x) / VIEW.w) * r.width;
+    const py = r.top + ((TIP.y - VIEW.y) / VIEW.h) * r.height;
+    el.style.left = Math.round(px) + "px";
+    el.style.top = Math.round(py) + "px";
+    el.textContent = TIP.text;
+    el.classList.add("on");
+  }
+
+  /** 震屏 */
+  const SHAKE = { a: 0 };
+  function shake(a) { SHAKE.a = Math.max(SHAKE.a, a); }
+
+  /** 慢放 */
+  const SLOW = { t: 0 };
+
+  /** 炉火的白噪声：按住鼓风时的"呼——" */
+  let FA = null;
+  function fireSound(on, bright) {
+    if (!FA) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        const c = new AC();
+        const len = Math.floor(c.sampleRate * 2);
+        const buf = c.createBuffer(1, len, c.sampleRate);
+        const d = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          last = (last + (Math.random() * 2 - 1) * 0.08) * 0.982;
+          d[i] = last * 4.2;
+        }
+        const src = c.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        const f = c.createBiquadFilter();
+        f.type = "lowpass"; f.frequency.value = 440; f.Q.value = 1.1;
+        const g = c.createGain(); g.gain.value = 0;
+        src.connect(f).connect(g).connect(c.destination);
+        src.start();
+        FA = { c, g, f };
+      } catch (e) { return; }
+    }
+    if (FA.c.state === "suspended") FA.c.resume();
+    const now = FA.c.currentTime;
+    FA.g.gain.cancelScheduledValues(now);
+    FA.g.gain.setTargetAtTime(on ? 0.2 : 0, now, on ? 0.22 : 0.38);
+    FA.f.frequency.setTargetAtTime(bright ? 1050 : 460, now, 0.5);
+  }
+
+
+  /* ---------------- 幕一：化铁 ---------------- */
+  const F = { temp: 780, blowing: false, over: 0, ok: false, lock: false, t0: 0 };
+
+  function fireColorName(t) {
+    if (t < 900) return "暗红";
+    if (t < 1150) return "樱红";
+    if (t < 1380) return "橘黄";
+    if (t < 1520) return "金黄";
+    if (t < 1740) return "白炽";
+    return "过火";
+  }
+
+  function setBlow(on) {
+    if (step !== 0 || F.lock) return;
+    if (on === F.blowing) return;
+    F.blowing = on;
+    if (on) {
+      SFX.blow(true);
+      fireSound(true, F.temp > 1520);
+      syncMeltHud();
+    } else {
+      fireSound(false);
+      judgeMelt();
+    }
+  }
+
+  function judgeMelt() {
+    if (step !== 0 || F.lock) return;
+    F.lock = true;
+    const t = F.temp;
+    if (t < 1520) {
+      tipMelt("松早了", "铁还没化透，打出去是一把碎渣", "warn", 2.2);
+      SFX.oops();
+      setTimeout(() => {
+        F.lock = false; F.over = 0;
+        F.temp = Math.max(700, F.temp - 260);
+        HOLD.Melt = 0;
+        syncMeltHud();
+      }, 1300);
+      return;
+    }
+    if (t > 1760) {
+      tipMelt("烧老了", "铁水发暗，这一勺打不出花", "warn", 2.2);
+      SFX.oops();
+      setTimeout(() => {
+        F.lock = false; F.over = 0; F.temp = 1200;
+        HOLD.Melt = 0;
+        syncMeltHud();
+      }, 1300);
+      return;
+    }
+    // 通过
+    F.ok = true;
+    tipMelt("铁水成了", "这一勺，是白的", "good", 3);
+    SFX.roar();
+    shake(5);
+    CUE.on = false;
+    setTimeout(() => goStep(1), 1500);
+  }
+
+  function syncMeltHud() {
+    const t = F.temp;
+    const name = fireColorName(t);
+    const b = $("hColor");
+    b.textContent = name;
+    b.className = t > 1760 ? "hot" : t >= 1520 ? "ok" : "bad";
+    const bar = $("hTemp");
+    bar.style.width = clamp((t - 600) / 1320, 0, 1) * 100 + "%";
+    const idx = t < 900 ? 1 : t < 1150 ? 2 : t < 1380 ? 3 : t < 1620 ? 4 : 5;
+    [...$("cells").children].forEach((el, i) => {
+      el.className = "";
+      if (i < idx) el.className = t > 1760 && i >= 4 ? "on over" : i >= 3 ? "on hi" : "on";
+    });
+  }
+
+  function tipMelt(main, sub, cls, sec) {
+    say("Melt", cls === "warn" ? "!" : cls === "good" ? "✓" : "·", main, sub, cls, sec);
+  }
+
+  /** 幕一实时指令 */
+  function refreshMelt(dt) {
+    if (HOLD.Melt > 0) { HOLD.Melt -= dt; return; }
+    if (F.ok) { goalSet("Melt", "✓", "火候到了", "铁化成水，白得发亮", "ok"); return; }
+    if (F.lock) return;
+    const t = F.temp;
+    if (!F.blowing) {
+      goalSet("Melt", "按", "按住画面鼓风", "按住不放，炉火才烧得起来", "");
+      return;
+    }
+    if (t < 1150) goalSet("Melt", "按", `火色 ${fireColorName(t)}`, `炉温 ${Math.round(t)}℃ · 火还暗，别松手`, "");
+    else if (t < 1520) goalSet("Melt", "按", `火色 ${fireColorName(t)}`, `炉温 ${Math.round(t)}℃ · 再烧一会儿，白得发亮就松手`, "");
+    else if (t < 1760) goalSet("Melt", "松", "就是现在——松手", "白得发亮，正是能打花的火候", "act");
+    else goalSet("Melt", "松", "太亮了，快松手", "再烧下去铁水就老了", "warn");
+  }
+
+  function drawMelt(T, dt) {
+    // 温度演化
+    if (!F.lock && !F.ok) {
+      const target = F.blowing ? 1880 : 620;
+      const rate = F.blowing ? 0.40 : 0.55;
+      F.temp += (target - F.temp) * rate * dt;
+      if (F.temp > 1770) {
+        F.over += dt;
+        if (F.over > 2.4) {
+          F.over = 0; F.blowing = false;
+          F.lock = true;
+          tipMelt("烧过头了", "铁水发脆，得重新起火", "warn", 2.2);
+          fireSound(false);
+          SFX.oops();
+          setTimeout(() => {
+            F.lock = false; F.temp = 820;
+            HOLD.Melt = 0;
+          }, 1400);
+        }
+      } else F.over = 0;
+      syncMeltHud();
+    }
+    refreshMelt(dt);
+
+    wipe(cM);
+    drawNight(cM, T, { x: FURN.cx, y: FURN.cy }, clamp((F.temp - 600) / 1200, 0.2, 1.15));
+
+    // 棚在远景
+    cM.save();
+    cM.globalAlpha = 0.4;
+    drawPeng(cM, T, 0);
+    cM.restore();
+
+    drawFurnace(cM, T, F.temp, F.blowing);
+
+    // 炉口飘出的火星
+    for (const s of embersM) {
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      s.vy -= 12 * dt; s.life -= dt;
+      if (s.life <= 0) { s.life = 0; continue; }
+      const a = clamp(s.life / s.max, 0, 1);
+      cM.fillStyle = `rgba(255,${150 + Math.round(60 * a)},${60 + Math.round(90 * a)},${a * 0.85})`;
+      cM.fillRect(s.x, s.y, s.r, s.r);
+    }
+    if (Math.random() < 0.5 && F.temp > 1100) {
+      embersM.push({
+        x: MOUTH.x + rnd(-30, 30), y: MOUTH.y - 4,
+        vx: rnd(-16, 16), vy: rnd(-46, -18),
+        r: rnd(1, 2.2), life: rnd(0.8, 1.9), max: 1.9,
+      });
+    }
+    if (embersM.length > 90) embersM.splice(0, embersM.length - 90);
+
+    // 指路：按住这里鼓风
+    if (!F.blowing && !F.ok) {
+      cueRing(cM, FURN.cx, GROUND - 52, T, 24);
+      setTip("按住这里", FURN.cx, FURN.cy - FURN.h / 2 - 22);
+    } else hideTip();
+  }
+
+  const embersM = [];
+
+  /* ---------------- 幕二：舀铁 ---------------- */
+  const SC = {
+    x: 372, y: 432,        // 勺的位置
+    tx: 372, ty: 432,      // 跟随目标
+    vx: 0, vy: 0,
+    fill: 0,
+    tilt: 0,
+    pouring: false,
+    done: false,
+    steady: 1,             // 手稳度 0..1
+    wob: 0,
+    t0: 0,
+  };
+
+  const LADLE = { r: 58 };
+
+  function resetScoop() {
+    SC.x = SC.tx = 372; SC.y = SC.ty = 432;
+    SC.vx = SC.vy = 0; SC.fill = 0; SC.tilt = 0;
+    SC.pouring = false; SC.done = false; SC.steady = 1; SC.wob = 0;
+    syncScoopHud();
+    HOLD.Scoop = 0;
+  }
+
+  function tipScoop(main, sub, cls, sec) {
+    say("Scoop", cls === "warn" ? "!" : cls === "good" ? "✓" : "·", main, sub, cls, sec);
+  }
+
+  /** 幕二实时指令 */
+  function refreshScoop(dt) {
+    syncScoopHud();
+    if (HOLD.Scoop > 0) { HOLD.Scoop -= dt; return; }
+    if (SC.done) { goalSet("Scoop", "✓", "端稳了", "去花棚底下", "ok"); return; }
+    const f = SC.fill, pc = Math.min(100, Math.round(f * 100));
+    if (f < 0.05) {
+      goalSet("Scoop", "拖", "把勺子拖进炉口", "按住勺子往左上拖，炉口有一圈虚线", "");
+    } else if (f < 0.62) {
+      goalSet("Scoop", "泡", `正在舀 ${pc}%`, "再泡一会儿，到八成满再抬", "act");
+    } else if (f < 0.96) {
+      goalSet("Scoop", "抬", `${pc}% · 够了`, "先把勺子拖出炉口，再松手", "ok");
+    } else {
+      goalSet("Scoop", "抬", "满得溢出来了", "快拖出来，不然走一路洒一路", "warn");
+    }
+  }
+
+  let lastFill = -1, lastSteady = "";
+  function syncScoopHud() {
+    const pc = Math.min(100, Math.round(SC.fill * 100));
+    if (pc !== lastFill) {
+      $("hFill").textContent = pc + "%";
+      lastFill = pc;
+    }
+    const st = SC.steady;
+    const txt = st > 0.86 ? "稳" : st > 0.62 ? "晃" : "很晃";
+    if (txt !== lastSteady) {
+      const b = $("hSteady");
+      b.textContent = txt;
+      b.className = st > 0.86 ? "ok" : st > 0.62 ? "" : "hot";
+      lastSteady = txt;
+    }
+  }
+
+  function drawScoop(T, dt) {
+    // 跟随（带一点惯性）
+    SC.vx = lerp(SC.vx, (SC.tx - SC.x) * 9, 0.28);
+    SC.vy = lerp(SC.vy, (SC.ty - SC.y) * 9, 0.28);
+    SC.x += SC.vx * dt;
+    SC.y += SC.vy * dt;
+
+    const sp = Math.hypot(SC.vx, SC.vy);
+    const targetTilt = clamp(SC.vx * 0.0011, -0.45, 0.45);
+    SC.tilt = lerp(SC.tilt, targetTilt, 0.16);
+
+    if (!SC.done) {
+      // 是否浸在炉口
+      const dx = SC.x - MOUTH.x, dy = (SC.y - MOUTH.y) / 1.6;
+      const inside = Math.hypot(dx, dy) < MOUTH.rx + 18;
+      SC.pouring = inside;
+
+      if (inside) {
+        SC.fill += 0.62 * dt;
+        if (SC.fill > 1.02) {
+          SC.fill = 1.02;
+          // 溢出
+          if (Math.random() < 0.3) {
+            SFX.tick();
+            for (let i = 0; i < 3; i++) {
+              spill.push({ x: SC.x + rnd(-20, 20), y: SC.y + 4, vx: rnd(-40, 40), vy: rnd(-90, -20), life: 0.8 });
+            }
+          }
+        }
+      }
+
+      // 洒出来
+      const spilling = Math.abs(SC.tilt) > 0.34 && SC.fill > 0.1;
+      if (spilling) {
+        SC.fill -= 0.24 * dt;
+        SC.steady = clamp(SC.steady - dt * 0.55, 0, 1);
+        if (Math.random() < 0.25) SFX.tick();
+      } else {
+        SC.steady = clamp(SC.steady + dt * 0.16, 0, 1);
+      }
+      SC.fill = clamp(SC.fill, 0, 1.02);
+
+      if (spilling && Math.random() < 0.5) {
+        spill.push({ x: SC.x + rnd(-14, 14), y: SC.y + 6, vx: rnd(-60, 60), vy: rnd(-120, -30), life: 0.7 });
+      }
+    }
+
+    // ---- 绘制 ----
+    wipe(cS);
+    drawNight(cS, T, { x: FURN.cx, y: FURN.cy }, 1.1);
+    cS.save(); cS.globalAlpha = 0.6; drawPeng(cS, T, 0); cS.restore();
+    drawFurnace(cS, T, 1700, false);
+
+    // 打花人端勺的姿势（简化剪影）
+    drawHand(cS, SC);
+
+    // 勺子
+    drawLadle(cS, SC);
+
+    // 洒落
+    for (let i = spill.length - 1; i >= 0; i--) {
+      const s = spill[i];
+      s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 720 * dt; s.life -= dt;
+      if (s.life <= 0 || s.y > GROUND) { spill.splice(i, 1); continue; }
+      cS.fillStyle = `rgba(255,${190 + Math.round(50 * s.life)},110,${s.life})`;
+      cS.fillRect(s.x, s.y, 2, 2);
+    }
+
+    refreshScoop(dt);
+
+    // 指路：先指炉口，舀满后指"抬起来"
+    if (!SC.done) {
+      if (SC.fill < 0.66) {
+        cueRing(cS, SC.x, SC.y, T, 42);
+        cueArrow(cS, SC.x - 18, SC.y - 16, MOUTH.x, MOUTH.y, T);
+        cueRing(cS, MOUTH.x, MOUTH.y, T, MOUTH.rx + 10);
+        setTip(SC.fill > 0.05 ? "按住别松" : "拖进铁水里", MOUTH.x, MOUTH.y - 34);
+      } else {
+        cueRing(cS, SC.x, SC.y, T, 42, "159,216,154");
+        cueArrow(cS, SC.x, SC.y - 20, SC.x + 150, SC.y - 90, T, "159,216,154");
+        setTip("拖出来再松手", SC.x + 150, SC.y - 120);
+      }
+    } else hideTip();
+  }
+
+  const spill = [];
+
+  function drawLadle(c, S) {
+    const R = LADLE.r;
+    c.save();
+    c.translate(S.x, S.y);
+    c.rotate(S.tilt * 0.9);
+
+    // 柄（柳木，斜向右上）
+    c.lineCap = "round";
+    c.strokeStyle = "#4a3220";
+    c.lineWidth = 10;
+    c.beginPath();
+    c.moveTo(R * 0.5, 2);
+    c.quadraticCurveTo(R + 14, -6, R + 32, -30);
+    c.stroke();
+    c.strokeStyle = "rgba(255,178,104,.12)";
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.moveTo(R * 0.52, -1);
+    c.quadraticCurveTo(R + 14, -10, R + 30, -32);
+    c.stroke();
+
+    // 碗沿
+    const gy = R * 0.74;
+    c.fillStyle = "#3d2a19";
+    c.beginPath(); c.ellipse(0, 0, R, gy, 0, 0, 7); c.fill();
+
+    // 碗身（下缘）
+    const gb = c.createLinearGradient(-R, 0, R, 0);
+    gb.addColorStop(0, "#5e4126");
+    gb.addColorStop(0.45, "#4a3220");
+    gb.addColorStop(1, "#20140a");
+    c.fillStyle = gb;
+    c.beginPath();
+    c.ellipse(0, 0, R, gy, 0, 0, Math.PI);
+    c.fill();
+
+    // 碗内（阴影）
+    const gi = c.createLinearGradient(0, -gy, 0, gy);
+    gi.addColorStop(0, "#3a2413");
+    gi.addColorStop(1, "#1a0f07");
+    c.fillStyle = gi;
+    c.beginPath(); c.ellipse(0, -1, R - 7, gy - 6, 0, 0, 7); c.fill();
+
+    // 铁水
+    if (S.fill > 0.004) {
+      const k = 0.34 + 0.66 * clamp(S.fill, 0, 1);
+      const rx = (R - 9) * k;
+      const ry = (gy - 7) * k;
+      const g = c.createRadialGradient(-rx * 0.26, -ry * 0.3, 1, 0, 0, rx * 1.2);
+      g.addColorStop(0, "rgba(255,244,214,.96)");
+      g.addColorStop(0.34, "rgba(255,206,112,.98)");
+      g.addColorStop(0.72, "rgba(240,124,34,.98)");
+      g.addColorStop(1, "rgba(158,48,10,.98)");
+      c.fillStyle = g;
+      c.beginPath(); c.ellipse(0, -3, rx, ry, 0, 0, 7); c.fill();
+
+      // 液面亮纹
+      c.strokeStyle = "rgba(255,255,238,.3)";
+      c.lineWidth = 1.1;
+      c.beginPath(); c.ellipse(0, -3, rx * 0.5, ry * 0.46, 0, 0, 7); c.stroke();
+      c.fillStyle = "rgba(255,255,246,.5)";
+      c.beginPath(); c.ellipse(-rx * 0.32, -ry * 0.5, 2.4, 1.6, -0.5, 0, 7); c.fill();
+    }
+
+    // 碗沿高光
+    c.strokeStyle = "rgba(255,190,120,.24)";
+    c.lineWidth = 2;
+    c.beginPath(); c.ellipse(0, 0, R - 2, gy - 2, 0, Math.PI * 0.95, Math.PI * 2.1); c.stroke();
+
+    // 木纹
+    c.strokeStyle = "rgba(0,0,0,.28)";
+    c.lineWidth = 1.1;
+    for (let i = 1; i <= 3; i++) {
+      c.beginPath();
+      c.ellipse(0, 0, R - i * 5, gy - i * 4, 0, Math.PI * 0.15, Math.PI * 0.85);
+      c.stroke();
+    }
+
+    c.restore();
+
+    // 勺口热光
+    if (S.fill > 0.1) {
+      const hg = c.createRadialGradient(S.x, S.y - 4, 4, S.x, S.y - 4, 92);
+      hg.addColorStop(0, `rgba(255,206,130,${0.28 * S.fill})`);
+      hg.addColorStop(1, "rgba(255,160,60,0)");
+      c.fillStyle = hg;
+      c.beginPath(); c.arc(S.x, S.y - 4, 92, 0, 7); c.fill();
+    }
+  }
+
+  /** 端勺的手（只有手臂，第一人称） */
+  function drawHand(c, S) {
+    const shx = S.x + 132, shy = S.y + 146;   // 肩
+    const elx = S.x + 92, ely = S.y + 56;     // 肘
+    const hx = S.x + 46, hy = S.y + 2;        // 手
+
+    c.strokeStyle = "#1a120d";
+    c.lineCap = "round";
+    c.lineJoin = "round";
+
+    // 上臂
+    c.lineWidth = 26;
+    c.beginPath();
+    c.moveTo(shx, shy);
+    c.quadraticCurveTo(elx + 26, ely + 46, elx, ely);
+    c.stroke();
+    // 前臂
+    c.lineWidth = 20;
+    c.beginPath();
+    c.moveTo(elx, ely);
+    c.quadraticCurveTo(elx - 24, ely - 26, hx, hy);
+    c.stroke();
+
+    // 拳头
+    c.fillStyle = "#1a120d";
+    c.beginPath();
+    c.ellipse(hx - 2, hy + 4, 14, 12, -0.4, 0, 7);
+    c.fill();
+
+    // 火光照到的边
+    c.strokeStyle = "rgba(255,150,62,.38)";
+    c.lineWidth = 2.4;
+    c.beginPath();
+    c.moveTo(elx + 8, ely - 6);
+    c.quadraticCurveTo(elx - 14, ely - 26, hx + 6, hy - 6);
+    c.stroke();
+  }
+
+  function scoopUp() {
+    if (step !== 1 || SC.done) return;
+    if (SC.fill < 0.68) {
+      tipScoop("太少了", `才 ${Math.min(100, Math.round(SC.fill * 100))}%，再回去舀一点`, "warn", 1.8);
+      SFX.oops();
+      return;
+    }
+    if (SC.fill > 1.0) {
+      // 泼掉一点，但不拦着你过关
+      tipScoop("满得溢出来了", "泼掉一点，剩下正好", "warn", 1.6);
+      SFX.splash();
+      shake(4);
+      SC.fill = 0.88;
+      SC.steady = Math.max(0.72, SC.steady - 0.1);
+    }
+    if (SC.steady < 0.55) {
+      tipScoop("手晃得太厉害", "铁水泼了半勺，端平了再抬", "warn", 1.8);
+      SFX.splash();
+      shake(5);
+      SC.fill = Math.max(0.4, SC.fill - 0.35);
+      SC.steady = 0.75;
+      return;
+    }
+    SC.done = true;
+    tipScoop("端稳了", "八成满，一滴没洒", "good", 3);
+    SFX.tick();
+    CUE.on = false;
+    setTimeout(() => goStep(2), 1400);
+  }
+
+  /* ---------------- 幕三：打花 ---------------- */
+  const H = {
+    round: 0,
+    drag: false,
+    ax: 0, ay: 0,          // 拉到的位置
+    power: 0,
+    dx: 0, dy: -1,
+    fly: null,
+    shots: [null, null, null],
+    warm: 0,
+    sparks: [],
+    parts: [],
+    blobs: [],
+    flash: 0,
+    swing: 0,              // 挥板相位 -1..1
+    swingHold: 0,
+    msg: "",
+    lock: false,
+    over: false,
+  };
+
+  function resetHit() {
+    H.round = 0; H.drag = false; H.power = 0; H.dx = 0; H.dy = -1;
+    H.fly = null; H.shots = [null, null, null];
+    H.warm = 0; H.sparks = []; H.parts = []; H.flash = 0;
+    H.swing = -0.6; H.msg = ""; H.lock = false; H.over = false;
+    document.querySelectorAll("#shots .s").forEach((el) => (el.className = "s"));
+    syncHitHud();
+    HOLD.Hit = 0;
+    traceCache = null;
+  }
+
+  function tipHit(main, sub, cls, sec) {
+    say("Hit", cls === "warn" ? "!" : cls === "good" ? "✓" : "·", main, sub, cls, sec);
+  }
+
+  /** 幕三实时指令：拖动时告诉你这一勺能不能打中 */
+  let traceN = 0, traceCache = null;
+  function refreshHit(dt) {
+    if (HOLD.Hit > 0) { HOLD.Hit -= dt; return; }
+    if (H.over || H.lock) return;
+    if (H.fly) {
+      goalSet("Hit", "等", "看着它飞", "铁水出勺那一线光，走多直，花就有多大", "");
+      return;
+    }
+    if (!H.drag) {
+      goalSet("Hit", "拉", `第${CN[Math.min(H.round, 2)]}勺 · 按住人的手`, "往花棚方向拖，拖出一条虚线", "");
+      return;
+    }
+    if (H.power < 0.16) { goalSet("Hit", "拉", "再往外拖", "拖得越远，打得越狠", ""); return; }
+    const r0 = trace();
+    const t = { r: r0, sc: scoreOf(r0) };
+    if (!t.r.onPeng) {
+      goalSet("Hit", "调", "虚线没落在棚顶",
+        t.r.overTop ? "太高了，往下压一点" : "偏了，往花棚那边转", "warn");
+    } else if (t.sc.total >= 0.74) {
+      goalSet("Hit", "放", "松手！", `能打中棚顶 · 预计 ${Math.round(t.sc.total * 10)} 分`, "act");
+    } else {
+      goalSet("Hit", "调", "能打到，但花不大", "再拉远一点，或者调调方向", "");
+    }
+  }
+
+  const CN = ["一", "二", "三"];
+  function syncHitHud() {
+    $("hRound").textContent = CN[Math.min(H.round, 2)];
+    $("hPow").style.width = Math.round(H.power * 100) + "%";
+    const sp = $("hSpot");
+    if (!H.drag) {
+      sp.textContent = "未瞄准";
+      sp.className = "";
+    } else {
+      const r = trace();
+      if (r.onPeng) sp.textContent = "棚顶 · 好";
+      else if (r.ground) sp.textContent = "落地";
+      else if (r.overTop) sp.textContent = "过高";
+      else sp.textContent = "偏出";
+      sp.className = r.onPeng ? "ok" : "bad";
+    }
+  }
+
+  /** 从勺口按当前力与方向推算轨迹 */
+  function trace() {
+    const v = 520 + H.power * 1560;
+    let vx = H.dx * v, vy = H.dy * v;
+    let x = SPPOS.x, y = SPPOS.y, t = 0;
+    const dt = 1 / 240;
+    let onPeng = false, ground = false, overTop = false;
+    const pts = [[x, y]];
+    for (let i = 0; i < 1000; i++) {
+      t += dt;
+      x += vx * dt;
+      y += vy * dt + 0.5 * GRAV * dt * dt;
+      vy += GRAV * dt;
+      if (i % 6 === 0) pts.push([x, y]);
+      if (y <= PENG.tw && x >= PENG.x0 && x <= PENG.x1) { onPeng = true; break; }
+      if (y <= PENG.tw && (x < PENG.x0 || x > PENG.x1) && y < PENG.beam) { overTop = true; break; }
+      if (y >= GROUND) { ground = true; break; }
+      if (x > CW + 60 || x < -60) break;
+    }
+    return { x, y, t, vx, vy, v, onPeng, ground, overTop, pts };
+  }
+
+  function scoreOf(r) {
+    let aim = 0.08;
+    if (r.onPeng) {
+      const dc = Math.abs(r.x - PENG_CX);
+      // 棚顶正中 130px 内都算正中
+      aim = dc < 130 ? 1 : 1 - clamp((dc - 130) / 240, 0, 1) * 0.46;
+      // 第三勺有"花心"，中心 70px 内加成
+      if (H.round === 2 && dc < 70) aim = Math.min(1.08, aim + 0.12);
+    }
+    const v = r.v;
+    let pw;
+    if (v < 900) pw = 0;                                    // 铁水半路就凉了
+    else if (v < 1100) pw = Math.pow(clamp((v - 900) / 200, 0, 1), 1.4) * 0.85;
+    else if (v <= 1720) pw = 1;                             // 正好的力道
+    else pw = clamp(1 - ((v - 1720) / 420) * 0.62, 0, 1);   // 打穿了
+    return { aim, pw, total: clamp(aim * 0.5 + pw * 0.5, 0, 1) };
+  }
+
+  function startDraw(px, py) {
+    if (step !== 2 || H.lock || H.over || H.fly) return;
+    H.drag = true;
+    H.ax = px; H.ay = py;
+    H.power = 0; H.dx = 0; H.dy = -1;
+    syncHitHud();
+  }
+
+  function moveDraw(px, py) {
+    if (!H.drag) return;
+    const dx = px - H.ax, dy = py - H.ay;
+    const d = Math.hypot(dx, dy);
+    H.power = clamp(d / 300, 0, 1);
+    if (d > 8) {
+      H.dx = dx / d;
+      H.dy = dy / d;
+    }
+    H.swing = -0.9 * H.power;
+    syncHitHud();
+  }
+
+  function fireShot() {
+    if (!H.drag) return;
+    H.drag = false;
+    if (H.power < 0.12) {
+      tipHit("力太小", "铁水到不了棚顶，拖远一点", "warn", 1.8);
+      shake(3);
+      syncHitHud();
+      return;
+    }
+    const r = trace();
+    const sc = scoreOf(r);
+    H.lock = true;
+    H.swing = 1;
+    H.swingHold = 0.34;
+    H.flash = 0.5;
+    SFX.hit();
+    setTimeout(() => SFX.crackle(), 160);
+
+    H.fly = {
+      x: SPPOS.x, y: SPPOS.y, vx: r.vx, vy: r.vy,
+      t: 0, r, sc,
+    };
+    syncHitHud();
+  }
+
+  function boom(x, y, sc, r) {
+    const hit = r.onPeng;
+    const n = Math.round((hit ? 110 : 55) + sc.total * 340);
+    const base = 170 + sc.total * 430;
+    for (let i = 0; i < n; i++) {
+      // 撞在柳枝上往上反弹，四散
+      const a = !hit
+        ? Math.random() * Math.PI * 2
+        : (Math.random() < 0.66
+            ? Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1   // 撞了柳枝往下洒
+            : -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.9); // 少数冲上去
+      const sp = (0.14 + Math.pow(Math.random(), 1.55) * 1.3) * base * (0.7 + sc.total * 0.55);
+      H.parts.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        w: rnd(0.9, 2.0),
+        life: rnd(0.55, 1.75) * (0.7 + sc.total * 0.5),
+        max: 2.1,
+        h: 1,
+      });
+    }
+    // 柳枝上的余烬
+    if (hit) {
+      for (let i = 0; i < 86; i++) {
+        H.sparks.push({
+          x: clamp(x + rnd(-230, 230), PENG.x0 - 10, PENG.x1 + 10),
+          y: rnd(PENG.beam - 40, PENG.tw + 26),
+          life: rnd(5, 12), s: rnd(1, 2.6), p: rnd(0, 6.28),
+        });
+      }
+      if (H.sparks.length > 420) H.sparks.splice(0, H.sparks.length - 420);
+    }
+    H.warm = Math.min(1.0, H.warm + 0.62 * sc.total + 0.2);
+    H.blobs.push({ x, y, r: 36 + sc.total * 58, life: 0.4, max: 0.4 });
+    H.flash = Math.max(H.flash, 0.22 + sc.total * 0.5);
+
+    // 记录这一勺
+    const pts = Math.round(sc.total * 10);
+    H.shots[H.round] = pts;
+    const el = document.querySelector(`#shots .s[data-i="${H.round}"]`);
+    if (el) {
+      el.textContent = pts;
+      el.className = "s " + (pts >= 9 ? "max" : "lit");
+    }
+
+    let msg, sub, cls;
+    if (!hit) {
+      msg = r.ground ? "落在棚外" : "打偏了";
+      sub = r.ground ? "铁水炸在地上，没上花棚" : "虚线得扫在棚顶那块亮区上";
+      cls = "warn";
+      SFX.oops(); shake(4);
+    } else if (sc.total >= 0.86) {
+      msg = "好花！";
+      sub = "满天都是金屑，柳枝都在响";
+      cls = "good"; SFX.roar(); shake(7); SLOW.t = 0.34;
+    } else if (sc.total >= 0.62) {
+      msg = "开了";
+      sub = "就是散得不太匀";
+      cls = "";
+    } else {
+      msg = "花小了点";
+      sub = "力或者落点差一点";
+      cls = "";
+    }
+    if (H.round === 2 && r.onPeng && Math.abs(x - PENG_CX) < 64 && sc.total > 0.7) {
+      msg = "打中花心了";
+      sub = "棚顶正中，满堂彩";
+      cls = "good";
+    }
+    tipHit(msg, `${sub} · ${pts} 分`, cls, 2.6);
+    H.msg = msg;
+
+    setTimeout(() => {
+      H.lock = false;
+      traceCache = null;
+      if (H.round < 2) {
+        H.round++;
+        syncHitHud();
+        HOLD.Hit = 0;
+      } else {
+        settle();
+      }
+    }, 1600);
+  }
+
+  function settle() {
+    H.over = true;
+    const total = H.shots.reduce((a, b) => a + (b || 0), 0);
+    const avg = total / 30;
+    let line;
+    if (avg >= 0.84) line = "三勺满棚，火树银花——老匠人会说，这花打得旺。";
+    else if (avg >= 0.62) line = "花是开了，还有两勺偏了点。再来一轮，手会记得。";
+    else line = "花没开透。力、角度、落点，一样差一点，花就小一半。";
+    tipHit(`三勺共 ${total} 分`, line, avg >= 0.62 ? "good" : "", 10);
+    SFX.win();
+    btnGo.textContent = "再打一轮";
+    btnGo.disabled = false;
+    btnGo.style.display = "";
+    btnAlt.style.display = "";
+    H.replay = true;
+    if (window.ShiYi) window.ShiYi.completeGame("tiehua", { delay: 1600 });
+  }
+
+  function drawHit(T2, dt) {
+    // 粒子
+    for (let i = H.parts.length - 1; i >= 0; i--) {
+      const p = H.parts[i];
+      p.life -= dt;
+      if (p.life <= 0) { H.parts.splice(i, 1); continue; }
+      p.vy += 520 * dt;
+      const dmp = Math.exp(-1.05 * dt);
+      p.vx *= dmp; p.vy *= dmp;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.h = clamp(p.life / 0.95, 0, 1);
+    }
+    H.warm = Math.max(0, H.warm - dt * 0.55);
+    H.flash = Math.max(0, H.flash - dt * 3.2);
+    if (H.swingHold > 0) H.swingHold -= dt;
+    else H.swing = lerp(H.swing, H.drag ? H.swing : -0.3, H.drag ? 0.22 : 0.055);
+
+    for (const s of H.sparks) s.life -= dt * 0.32;
+    H.sparks = H.sparks.filter((s) => s.life > 0);
+
+    for (let i = H.blobs.length - 1; i >= 0; i--) {
+      H.blobs[i].life -= dt;
+      if (H.blobs[i].life <= 0) H.blobs.splice(i, 1);
+    }
+
+    // 飞行
+    if (H.fly) {
+      const f = H.fly;
+      f.t += dt;
+      const tt = Math.min(f.t, f.r.t);
+      f.x = SPPOS.x + f.r.vx * tt;
+      f.y = SPPOS.y + f.r.vy * tt + 0.5 * GRAV * tt * tt;
+      if (f.t >= f.r.t) {
+        boom(f.r.x, f.r.y, f.sc, f.r);
+        H.fly = null;
+      }
+    }
+
+    // ---- 绘制 ----
+    wipe(cH);
+    drawNight(cH, T2, { x: FURN.cx, y: FURN.cy }, 1.0);
+
+    // 棚（被花照亮）
+    drawPeng(cH, T2, H.warm);
+
+    // 柳枝余烬
+    for (const s of H.sparks) {
+      const a = clamp(s.life / 6, 0, 1);
+      const fk = 0.55 + 0.45 * Math.sin(T2 * 3.4 + s.p);
+      cH.fillStyle = `rgba(255,${120 + Math.round(70 * a)},${40 + Math.round(50 * a)},${a * fk * 0.9})`;
+      cH.fillRect(s.x, s.y, s.s, s.s);
+    }
+
+    drawFurnace(cH, T2, 1720, false);
+    drawSmith(cH, T2);
+
+    // 领花心
+    if (H.round === 2 && !H.over && !H.fly && !H.lock) {
+      const pulse = 0.5 + 0.5 * Math.sin(T2 * 3);
+      cH.strokeStyle = `rgba(255,214,130,${0.25 + pulse * 0.35})`;
+      cH.setLineDash([6, 7]);
+      cH.lineWidth = 1.6;
+      cH.beginPath(); cH.arc(PENG_CX, PENG.tw - 12, 40 + pulse * 5, 0, 7); cH.stroke();
+      cH.setLineDash([]);
+      cH.fillStyle = `rgba(255,224,150,${0.35 + pulse * 0.3})`;
+      cH.font = "11px sans-serif";
+      cH.textAlign = "center";
+      cH.fillText("花心", PENG_CX, PENG.tw - 46);
+    }
+
+    // 预览轨迹
+    if (H.drag && H.power > 0.02) {
+      const r = trace();
+      cH.save();
+      cH.setLineDash([7, 7]);
+      cH.lineDashOffset = -T2 * 40;
+      cH.lineCap = "round";
+      cH.lineWidth = 2.4;
+      cH.shadowBlur = 8;
+      cH.shadowColor = r.onPeng ? "rgba(255,190,90,.7)" : "rgba(255,110,80,.6)";
+      cH.strokeStyle = r.onPeng ? "rgba(255,226,158,.85)" : "rgba(255,130,100,.7)";
+      cH.beginPath();
+      cH.moveTo(r.pts[0][0], r.pts[0][1]);
+      for (const p of r.pts) cH.lineTo(p[0], p[1]);
+      cH.stroke();
+      cH.setLineDash([]);
+      cH.shadowBlur = 0;
+
+      // 落点
+      const okc = r.onPeng ? "255,214,130" : "255,120,90";
+      cH.strokeStyle = `rgba(${okc},.9)`;
+      cH.lineWidth = 2.2;
+      cH.beginPath(); cH.arc(r.x, r.y, 11 + H.power * 8, 0, 7); cH.stroke();
+      cH.strokeStyle = `rgba(${okc},.4)`;
+      cH.lineWidth = 1.2;
+      cH.beginPath(); cH.arc(r.x, r.y, 20 + H.power * 8, 0, 7); cH.stroke();
+      cH.beginPath(); cH.arc(r.x, r.y, 3, 0, 7); cH.fillStyle = `rgba(${okc},.95)`; cH.fill();
+      cH.restore();
+
+      // 拉弦
+      cH.strokeStyle = `rgba(255,236,190,${0.2 + H.power * 0.4})`;
+      cH.lineWidth = 1.2;
+      cH.beginPath();
+      cH.moveTo(SPPOS.x, SPPOS.y);
+      cH.lineTo(H.ax, H.ay);
+      cH.stroke();
+      // 反向指示
+      const bx = H.ax - H.dx * 34 * H.power, by = H.ay - H.dy * 34 * H.power;
+      cH.strokeStyle = `rgba(255,190,90,${0.55})`;
+      cH.lineWidth = 2;
+      cH.beginPath();
+      cH.moveTo(H.ax, H.ay);
+      cH.lineTo(bx, by);
+      cH.stroke();
+      cH.beginPath();
+      cH.arc(bx, by, 3, 0, 7);
+      cH.fillStyle = "rgba(255,190,90,.6)";
+      cH.fill();
+    }
+
+    // 铁水团
+    if (H.fly) {
+      const f = H.fly;
+      cH.save();
+      cH.globalCompositeOperation = "lighter";
+      const g = cH.createRadialGradient(f.x, f.y, 0, f.x, f.y, 22);
+      g.addColorStop(0, "rgba(255,252,240,.95)");
+      g.addColorStop(0.35, "rgba(255,190,90,.55)");
+      g.addColorStop(1, "rgba(255,140,40,0)");
+      cH.fillStyle = g;
+      cH.beginPath(); cH.arc(f.x, f.y, 22, 0, 7); cH.fill();
+      // 尾
+      cH.strokeStyle = "rgba(255,220,150,.6)";
+      cH.lineWidth = 2.4;
+      cH.beginPath();
+      cH.moveTo(f.x, f.y);
+      cH.lineTo(f.x - f.r.vx * 0.045, f.y - f.r.vy * 0.045);
+      cH.stroke();
+      cH.restore();
+    }
+
+    // 炸开的那一下：核心亮团
+    if (H.blobs.length) {
+      cH.save();
+      cH.globalCompositeOperation = "lighter";
+      for (const b of H.blobs) {
+        const k = clamp(b.life / b.max, 0, 1);
+        const rad = b.r * (1 + (1 - k) * 1.5);
+        const gl = cH.createRadialGradient(b.x, b.y, 0, b.x, b.y, rad);
+        gl.addColorStop(0, `rgba(255,244,214,${k * 0.62})`);
+        gl.addColorStop(0.3, `rgba(255,196,102,${k * 0.42})`);
+        gl.addColorStop(1, "rgba(255,120,40,0)");
+        cH.fillStyle = gl;
+        cH.beginPath(); cH.arc(b.x, b.y, rad, 0, 7); cH.fill();
+      }
+      cH.restore();
+    }
+
+    // 火星
+    cH.save();
+    cH.globalCompositeOperation = "lighter";
+    cH.lineCap = "round";
+    cH.shadowBlur = 7;
+    cH.shadowColor = "rgba(255,132,36,.75)";
+    for (const p of H.parts) {
+      const c2 = sparkRGB(p.h);
+      const a = clamp(p.h * 1.12, 0, 1);
+      const tr = 0.007 + Math.min(0.015, Math.hypot(p.vx, p.vy) * 0.0000072);
+      cH.strokeStyle = `rgba(${c2[0]},${c2[1]},${c2[2]},${a})`;
+      cH.lineWidth = p.w;
+      cH.beginPath();
+      cH.moveTo(p.x, p.y);
+      cH.lineTo(p.x - p.vx * tr, p.y - p.vy * tr);
+      cH.stroke();
+    }
+    cH.restore();
+
+    // 击打瞬间勺口的光
+    if (H.flash > 0.02) {
+      cH.save();
+      cH.globalCompositeOperation = "lighter";
+      const rr = 82 * H.flash + 24;
+      const fg = cH.createRadialGradient(SPPOS.x, SPPOS.y, 2, SPPOS.x, SPPOS.y, rr);
+      fg.addColorStop(0, `rgba(255,248,222,${H.flash * 0.62})`);
+      fg.addColorStop(0.4, `rgba(255,190,96,${H.flash * 0.45})`);
+      fg.addColorStop(1, "rgba(255,120,40,0)");
+      cH.fillStyle = fg;
+      cH.beginPath(); cH.arc(SPPOS.x, SPPOS.y, rr, 0, 7); cH.fill();
+      cH.restore();
+    }
+
+    // 击打闪光
+    if (H.flash > 0.01) {
+      cH.fillStyle = `rgba(255,244,220,${H.flash * 0.16})`;
+      cH.fillRect(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
+    }
+
+    refreshHit(dt);
+
+    // 指路：按住手 → 拖向棚顶
+    if (!H.drag && !H.lock && !H.over && !H.fly && H.round === 0) {
+      cueRing(cH, SPPOS.x + 6, SPPOS.y + 4, T2, 34);
+      cueArrow(cH, SPPOS.x + 26, SPPOS.y - 26, PENG_CX, PENG.tw - 8, T2);
+      cueRing(cH, PENG_CX, PENG.tw - 6, T2, 26);
+      setTip("按住往棚顶拖", SPPOS.x + 128, SPPOS.y + 74);
+    } else hideTip();
+  }
+
+  /** 打花匠人 */
+  function drawSmith(c, T2) {
+    const fx = 292, fy = GROUND;
+    const K = 1.26;
+    const ph = clamp(H.swing, -1, 1);
+    const t = (ph + 1) / 2;                 // 0 后引 · 1 击出
+
+    const hipY = fy - 92;
+    const hipX = fx + ph * 4;
+    const shY = hipY - 46;
+    const shX = hipX + 8 + ph * 7;
+    const headY = shY - 21;
+
+    c.save();
+    c.translate(fx, fy);
+    c.scale(K, K);
+    c.translate(-fx, -fy);
+    c.lineCap = "round";
+    c.lineJoin = "round";
+
+    // 后腿（撑地）
+    c.strokeStyle = "#251608";
+    c.lineWidth = 18;
+    c.beginPath();
+    c.moveTo(hipX + 6, hipY - 4);
+    c.lineTo(fx + 40, hipY + 42);
+    c.lineTo(fx + 50, fy - 8);
+    c.stroke();
+    // 前腿（弓，膝盖向前顶）
+    c.beginPath();
+    c.moveTo(hipX - 4, hipY - 4);
+    c.lineTo(fx - 30, hipY + 38);
+    c.lineTo(fx - 30, fy - 6);
+    c.stroke();
+    // 脚
+    c.lineWidth = 8;
+    c.beginPath(); c.moveTo(fx - 30, fy - 6); c.lineTo(fx - 46, fy); c.stroke();
+    c.beginPath(); c.moveTo(fx + 50, fy - 8); c.lineTo(fx + 64, fy - 2); c.stroke();
+
+    // 躯干（赤膊，上宽下窄）：左侧被炉火照到
+    const tg = c.createLinearGradient(hipX - 26, shY + 10, hipX + 18, hipY);
+    tg.addColorStop(0, "#6b3f22");
+    tg.addColorStop(0.4, "#33200f");
+    tg.addColorStop(1, "#120c07");
+    c.fillStyle = tg;
+    c.beginPath();
+    c.moveTo(hipX - 15, hipY + 4);
+    c.quadraticCurveTo(hipX - 22, hipY - 22, shX - 19, shY + 4);
+    c.quadraticCurveTo(shX - 6, shY - 8, shX + 12, shY - 2);
+    c.quadraticCurveTo(shX + 19, shY + 16, hipX + 14, hipY + 4);
+    c.closePath();
+    c.fill();
+    // 胸背的受光块
+    c.fillStyle = "rgba(255,158,72,.14)";
+    c.beginPath();
+    c.moveTo(hipX - 14, hipY - 8);
+    c.quadraticCurveTo(shX - 18, shY + 22, shX - 16, shY + 6);
+    c.quadraticCurveTo(shX - 4, shY - 4, shX + 2, shY + 4);
+    c.quadraticCurveTo(hipX - 2, shY + 34, hipX - 4, hipY - 6);
+    c.closePath();
+    c.fill();
+
+    // 短裤
+    c.fillStyle = "#241710";
+    c.beginPath();
+    c.moveTo(hipX - 16, hipY - 14);
+    c.lineTo(hipX + 16, hipY - 14);
+    c.lineTo(hipX + 15, hipY + 22);
+    c.lineTo(hipX - 15, hipY + 22);
+    c.closePath();
+    c.fill();
+
+    // 头 + 头巾
+    const hg2 = c.createRadialGradient(shX - 8, headY - 6, 2, shX + 2, headY, 17);
+    hg2.addColorStop(0, "#7a4a2a");
+    hg2.addColorStop(0.55, "#3a2413");
+    hg2.addColorStop(1, "#150d08");
+    c.fillStyle = hg2;
+    c.beginPath(); c.arc(shX + 2, headY, 15, 0, 7); c.fill();
+    c.fillStyle = "#241710";
+    c.beginPath();
+    c.arc(shX + 2, headY - 2, 15.5, Math.PI * 1.06, Math.PI * 2.02);
+    c.fill();
+    c.strokeStyle = "#2e1e14";
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(shX + 12, headY - 8);
+    c.quadraticCurveTo(shX + 24, headY - 4, shX + 27, headY + 6);
+    c.stroke();
+
+    // 左臂端勺（伸到身前的勺柄）
+    const lhx = SPPOS.x - 44, lhy = SPPOS.y - 6;
+    c.strokeStyle = "#2b1a0d";
+    c.lineWidth = 11;
+    c.beginPath();
+    c.moveTo(shX - 10, shY + 6);
+    c.quadraticCurveTo((shX + lhx) / 2 - 8, shY + 34, lhx, lhy);
+    c.stroke();
+    c.fillStyle = "#22140c";
+    c.beginPath(); c.arc(lhx, lhy, 8, 0, 7); c.fill();
+
+    // 右臂持板：从人的左侧扫到勺上
+    const armAng = lerp(-2.82, 0.40, t);
+    const hx = shX + Math.cos(armAng) * 42;
+    const hy = shY + Math.sin(armAng) * 42 + t * 10;
+    const elx = shX + Math.cos(armAng - 0.34) * 24 + 6;
+    const ely = shY + Math.sin(armAng - 0.34) * 24 + 12;
+    c.strokeStyle = "#2b1a0d";
+    c.lineWidth = 11;
+    c.beginPath();
+    c.moveTo(shX + 10, shY + 4);
+    c.quadraticCurveTo(elx, ely, hx, hy);
+    c.stroke();
+
+    // 柳木板（握在手里，沿手臂方向伸出）
+    const ang = armAng + 0.1;
+    c.save();
+    c.translate(hx, hy);
+    c.rotate(ang);
+    c.fillStyle = "#42301c";
+    c.beginPath();
+    c.moveTo(-10, -6.5);
+    c.lineTo(42, -7.5);
+    c.quadraticCurveTo(50, 0, 42, 7.5);
+    c.lineTo(-10, 6.5);
+    c.closePath();
+    c.fill();
+    c.fillStyle = "rgba(255,190,120,.14)";
+    c.beginPath();
+    c.moveTo(-2, -5.5); c.lineTo(41, -6.5); c.lineTo(41, -3); c.lineTo(-2, -2);
+    c.closePath(); c.fill();
+    c.strokeStyle = "rgba(0,0,0,.32)";
+    c.lineWidth = 0.9;
+    for (let i = 1; i < 4; i++) {
+      c.beginPath(); c.moveTo(i * 12, -6.5); c.lineTo(i * 12, 6.5); c.stroke();
+    }
+    c.fillStyle = "rgba(255,214,150,.20)";
+    c.beginPath(); c.ellipse(44, 0, 5, 7, 0, -1.4, 1.4); c.fill();
+    c.restore();
+
+    // 手
+    c.fillStyle = "#2a1910";
+    c.beginPath(); c.arc(hx, hy, 8.5, 0, 7); c.fill();
+
+    // 火光沿右边描一道
+    c.strokeStyle = `rgba(255,164,72,${0.3 + 0.1 * Math.sin(T2 * 2.2)})`;
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.moveTo(shX - 18, shY + 6);
+    c.quadraticCurveTo(shX - 23, shY + 34, hipX - 14, hipY + 2);
+    c.stroke();
+    c.beginPath();
+    c.arc(shX + 2, headY, 15.5, -1.25, 0.4);
+    c.stroke();
+    // 腿的受光边
+    c.strokeStyle = "rgba(255,150,64,.16)";
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.moveTo(hipX - 2, hipY + 6);
+    c.lineTo(fx - 30, hipY + 38);
+    c.stroke();
+
+    c.restore();
+  }
+
+  /* ---------------- 流程控制 ---------------- */
+  let step = 0;
+  let T = 0;
+
+  const RAIL = ["化铁", "舀铁", "打花"];
+  const PANES = ["melt", "scoop", "hit"];
+  const btnGo = $("btnGo");
+  const btnAlt = $("btnAlt");
+
+  function buildRail() {
+    $("rail").innerHTML = RAIL.map(
+      (s, i) => `<div class="s" data-i="${i}"><i>${"一二三"[i]}</i>${s}</div>`
+    ).join("");
+  }
+
+  function syncRail() {
+    [...$("rail").children].forEach((el, i) => {
+      el.className = "s" + (i === step ? " on" : i < step ? " done" : "");
+    });
+    document.querySelectorAll(".pane").forEach((p, i) => {
+      const on = i === step;
+      p.classList.toggle("on", on);
+      p.classList.remove("in");
+      if (on) { void p.offsetWidth; p.classList.add("in"); }
+    });
+  }
+
+  function redrawAll() { /* 每帧重绘，切换尺寸时无需补画 */ }
+
+  function goStep(i) {
+    step = i;
+    syncRail();
+    CUE.on = true;
+    HOLD.Melt = HOLD.Scoop = HOLD.Hit = 0;
+    traceCache = null;
+    fireSound(false);
+    hideTip();
+    btnGo.style.display = "none";
+    btnGo.disabled = true;
+    btnAlt.style.display = "none";
+    btnAlt.disabled = false;
+
+    if (i === 0) {
+      F.blowing = false; F.lock = false; F.ok = false; F.over = 0;
+      if (F.temp > 860) F.temp = 820;
+      syncMeltHud();
+      cueCard("第一幕", "化铁",
+        "按住画面<b>鼓风</b>，盯住炉口的颜色。<br>白得发亮就松手——早一分是碎渣，晚一分就烧老了。", 2900);
+    } else if (i === 1) {
+      resetScoop();
+      cueCard("第二幕", "舀铁",
+        "按住勺子，<b>拖进炉口的铁水里</b>。<br>泡到八成满再抬起来，抬急了会洒。", 2900);
+    } else {
+      resetHit();
+      cueCard("第三幕", "打花",
+        "按住画面<b>往花棚方向拖</b>。<br>拖出的虚线落在棚顶就松手。这一夜，你打三勺。", 3100);
+    }
+  }
+
+  /* ---------------- 事件 ---------------- */
+  function bindMelt() {
+    const down = (e) => {
+      if (step !== 0) return;
+      const t = e.target;
+      if (t && t.closest && t.closest(".btn")) return;
+      e.preventDefault();
+      CUE.on = false;
+      setBlow(true);
+    };
+    const up = () => { if (F.blowing) setBlow(false); };
+    eM.addEventListener("pointerdown", down);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    // 空格：按住鼓风
+    window.addEventListener("keydown", (e) => {
+      if (step !== 0 || e.code !== "Space" || e.repeat) return;
+      e.preventDefault();
+      setBlow(true);
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code !== "Space" || step !== 0) return;
+      e.preventDefault();
+      setBlow(false);
+    });
+  }
+
+  function bindScoop() {
+    let grab = false, gdx = 0, gdy = 0;
+    eS.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (step !== 1 || SC.done) return;
+      grab = true;
+      CUE.on = false;
+      eS.setPointerCapture(e.pointerId);
+      const p = local(eS, e);
+      // 按在勺子上就带着偏移拖，按在别处就把勺子拉过来
+      const d = Math.hypot(p.x - SC.x, p.y - SC.y);
+      if (d < 130) { gdx = SC.x - p.x; gdy = SC.y - p.y; } else { gdx = gdy = 0; }
+      SC.tx = p.x + gdx; SC.ty = p.y + gdy;
+    });
+    eS.addEventListener("pointermove", (e) => {
+      if (!grab) return;
+      const p = local(eS, e);
+      SC.tx = p.x + gdx; SC.ty = p.y + gdy;
+    });
+    const up = () => {
+      if (!grab) return;
+      grab = false;
+      if (step !== 1) return;
+      if (Math.hypot(SC.x - MOUTH.x, (SC.y - MOUTH.y) / 1.6) < MOUTH.rx + 20) {
+        tipScoop("还在炉口里", "先端出来再松手", "warn", 1.6);
+        return;
+      }
+      scoopUp();
+    };
+    eS.addEventListener("pointerup", up);
+    eS.addEventListener("pointercancel", () => { grab = false; });
+  }
+
+  function bindHit() {
+    eH.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (step !== 2) return;
+      eH.setPointerCapture(e.pointerId);
+      CUE.on = false;
+      const p = local(eH, e);
+      startDraw(p.x, p.y);
+    });
+    eH.addEventListener("pointermove", (e) => {
+      if (!H.drag) return;
+      const p = local(eH, e);
+      moveDraw(p.x, p.y);
+    });
+    eH.addEventListener("pointerup", () => { if (step === 2) fireShot(); });
+    eH.addEventListener("pointercancel", () => { H.drag = false; });
+
+    // 空格：按住蓄力，松开发射
+    window.addEventListener("keydown", (e) => {
+      if (step !== 2 || e.code !== "Space" || e.repeat) return;
+      e.preventDefault();
+      if (H.lock || H.over || H.drag) return;
+      startDraw(SPPOS.x, SPPOS.y);
+      keyHold = 0;
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code !== "Space" || step !== 2) return;
+      e.preventDefault();
+      if (keyHold >= 0) {
+        keyHold = -1;
+        if (H.drag) fireShot();
+      }
+    });
+  }
+
+  let keyHold = -1;   // >=0 表示空格正按着，值是已按时长
+
+  /** 空格蓄力：按住时力量自己往上走 */
+  function tickKeyHold(dt) {
+    if (keyHold < 0 || !H.drag || step !== 2) return;
+    keyHold += dt;
+    const k = clamp(keyHold / 1.05, 0, 1);
+    H.power = k;
+    H.dx = 0.22 + 0.16 * k;
+    H.dy = -Math.sqrt(1 - H.dx * H.dx);
+    H.swing = -0.9 * k;
+    syncHitHud();
+  }
+
+  btnGo.addEventListener("click", () => {
+    btnGo.blur();
+    if (step === 2 && H.over) goStep(2);
+  });
+
+  btnAlt.addEventListener("click", () => {
+    btnAlt.blur();
+    if (step === 2) goStep(2);
+  });
+
+  /* ---------------- 主循环 ---------------- */
+  let lastT = 0;
+  function loop(now) {
+    if (!lastT) lastT = now;
+    let dt = (now - lastT) / 1000;
+    lastT = now;
+    dt = Math.min(dt, 0.05);
+    // 慢放
+    if (SLOW.t > 0) { SLOW.t -= dt; dt *= 0.34; }
+    T += dt;
+    tickKeyHold(dt);
+    if (++tipN % 8 === 0) placeTip();
+    if (SHAKE.a > 0.15) SHAKE.a *= Math.exp(-5.2 * dt); else SHAKE.a = 0;
+
+    if (step === 0) drawMelt(T, dt);
+    else if (step === 1) drawScoop(T, dt);
+    else drawHit(T, dt);
+
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------------- 启动 ---------------- */
+  function init() {
+    eM = $("cvMelt"); eS = $("cvScoop"); eH = $("cvHit");
+    VIEW = window.innerWidth < 680 ? VIEWS.narrow : VIEWS.wide;
+    cM = fit(eM); cS = fit(eS); cH = fit(eH);
+
+    buildRail();
+    bindMelt(); bindScoop(); bindHit();
+    goStep(0);
+
+    let rz;
+    window.addEventListener("resize", () => {
+      clearTimeout(rz);
+      rz = setTimeout(() => {
+        // 只重设画布尺寸与视口，不动进度和手里的东西
+        VIEW = window.innerWidth < 680 ? VIEWS.narrow : VIEWS.wide;
+        cM = fit(eM); cS = fit(eS); cH = fit(eH);
+      }, 150);
+    });
+
+    requestAnimationFrame(loop);
+
+    // 测试钩子
+    window.__tie = {
+      F, SC, H,
+      get step() { return step; },
+      go: (i) => goStep(i),
+      blow: setBlow,
+      setTemp: (v) => { F.temp = v; syncMeltHud(); },
+      scoopFill: (v) => { SC.fill = v; SC.x = SC.tx = 372; SC.y = SC.ty = 432; },
+      aim: (px, py) => { startDraw(SPPOS.x, SPPOS.y); moveDraw(px, py); },
+      fire: () => fireShot(),
+      shot: (round, power, dx, dy) => {
+        H.round = round; H.lock = false;
+        H.drag = true; H.ax = SPPOS.x; H.ay = SPPOS.y;
+        H.power = power; H.dx = dx; H.dy = dy;
+        fireShot();
+      },
+      trace, scoreOf,
+      get view() { return { x: VIEW.x, y: VIEW.y, w: VIEW.w, h: VIEW.h }; },
+    };
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
